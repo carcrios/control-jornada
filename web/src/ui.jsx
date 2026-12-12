@@ -1,9 +1,11 @@
 // Componentes base. Todos consumen los tokens de estilos.css y comparten estados:
 // reposo, hover, foco visible, presionado, deshabilitado, cargando, error y vacío.
+import { usePasoVentana } from './nav.js';
 import { BotonDictar, dictadoDisponible, hablar } from './a11y.jsx';
 import React, { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { BottomSheet, FluidTabs } from '@elizabthpazp/intera-ui';
-import { AlertTriangle, ArrowDown, ArrowUp, CheckCircle2, ChevronLeft, ChevronRight, Info, Search, WifiOff, X } from 'lucide-react';
+import { FluidTabs } from '@elizabthpazp/intera-ui';
+import { createPortal } from 'react-dom';
+import { AlertTriangle, ArrowDown, ArrowLeft, ArrowUp, CheckCircle2, ChevronLeft, ChevronRight, Info, Search, WifiOff, X } from 'lucide-react';
 
 export function useOscuro() {
   const [o, setO] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches);
@@ -98,18 +100,33 @@ export function Avisos({ children }) {
 
 /* ---------- Hoja inferior (InteraUI BottomSheet) con foco y Escape ---------- */
 export function Hoja({ abierta, alCerrar, titulo, alto = 0.88, children }) {
-  const oscuro = useOscuro(), ref = useRef(null), previo = useRef(null);
+  const ref = useRef(null), previo = useRef(null), [visible, setVisible] = useState(abierta), [entra, setEntra] = useState(false);
+  usePasoVentana(abierta, alCerrar);
+  // Entrada y salida suaves; el contenido solo existe mientras la ventana está abierta
+  useEffect(() => {
+    if (abierta) { setVisible(true); const r = requestAnimationFrame(() => setEntra(true)); return () => cancelAnimationFrame(r); }
+    setEntra(false); const t = setTimeout(() => setVisible(false), 220); return () => clearTimeout(t);
+  }, [abierta]);
   useEffect(() => {
     if (!abierta) return;
     previo.current = document.activeElement;
-    const t = setTimeout(() => { const el = ref.current?.querySelector('input, select, textarea, button'); el?.focus({ preventScroll: true }); }, 250);
+    const t = setTimeout(() => { const el = ref.current?.querySelector('.hoja-cuerpo input, .hoja-cuerpo select, .hoja-cuerpo textarea, .hoja-cuerpo button') || ref.current?.querySelector('.hoja-cerrar'); el?.focus({ preventScroll: true }); }, 250);
     const tecla = (e) => { if (e.key === 'Escape') alCerrar(); };
     document.addEventListener('keydown', tecla);
-    return () => { clearTimeout(t); document.removeEventListener('keydown', tecla); previo.current?.focus?.(); };
+    const cuerpo = document.body.style.overflow; document.body.style.overflow = 'hidden'; // el fondo no se desliza
+    return () => { clearTimeout(t); document.removeEventListener('keydown', tecla); document.body.style.overflow = cuerpo; previo.current?.focus?.(); };
   }, [abierta]); // eslint-disable-line
-  return <BottomSheet open={abierta} onOpenChange={(v) => { if (!v) alCerrar(); }} title={titulo} darkMode={oscuro} snapPoints={[alto]} className="hoja-iu">
-    <div ref={ref} role="dialog" aria-modal="true" aria-label={titulo} className="hoja-cuerpo">{children}</div>
-  </BottomSheet>;
+  if (!visible) return null;
+  return createPortal(<div className={`hoja-capa${entra ? ' abierta' : ''}`} onClick={(e) => { if (e.target === e.currentTarget) alCerrar(); }}>
+    <div ref={ref} className="hoja" role="dialog" aria-modal="true" aria-label={titulo} style={{ '--alto-hoja': alto }}>
+      <div className="hoja-barra">
+        <button type="button" className="hoja-volver" onClick={alCerrar}><ArrowLeft size={20} aria-hidden="true" /><span>Volver</span></button>
+        <h2 className="hoja-titulo">{titulo}</h2>
+        <button type="button" className="hoja-cerrar" onClick={alCerrar} aria-label="Cerrar"><X size={22} aria-hidden="true" /></button>
+      </div>
+      <div className="hoja-cuerpo">{children}</div>
+    </div>
+  </div>, document.body);
 }
 export function Confirmar({ abierta, titulo, children, texto = 'Confirmar', variante = 'primario', alConfirmar, alCerrar, cargando }) {
   return <Hoja abierta={abierta} alCerrar={alCerrar} titulo={titulo} alto={0.5}><div>{children}</div>

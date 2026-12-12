@@ -10,7 +10,7 @@ f = lambda w, s: ImageFont.truetype(F + w + '.otf', s)
 PRI, ACE, BLANCO = (14, 74, 90), (242, 169, 0), (255, 255, 255)
 
 VIDEOS = [
-  ('01-marcar-llegada-y-salida', 'Marcar llegada y salida', 'v', ['w01', 'w02', 'w04', 'w05', 'w06', 'w09', 'w10']),
+  ('01-marcar-llegada-y-salida', 'Marcar llegada y salida', 'v', ['w01', 'w02', 'w04', 'w05', 'w06', 'w28', 'w09', 'w10']),
   ('02-no-sali-a-almuerzo', '¿No saliste a almorzar?', 'v', ['w06', 'w07', 'w08']),
   ('03-se-me-olvido-la-salida', 'Se me olvidó marcar la salida', 'v', ['w21', 'w22']),
   ('04-pedir-permiso', 'Pedir permiso y salir a él', 'v', ['w14', 'w15', 'w16', 'w17', 'w23', 'w24']),

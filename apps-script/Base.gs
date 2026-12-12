@@ -3,7 +3,7 @@
  * Base: acceso a datos, seguridad, configuración y enrutador de la API.
  * Una hoja de cálculo = una empresa. Nada de la empresa está escrito en el código: todo vive en la hoja Config.
  */
-var VERSION = '1.8.0';
+var VERSION = '1.8.1';
 // Datos del proveedor (dirección de la página, clave de licencias y panel): viven en el archivo Proveedor.gs
 // (var PROVEEDOR = { app, clave, panel }), que la actualización automática nunca toca.
 function prov_(k) { try { return (typeof PROVEEDOR !== 'undefined' && PROVEEDOR && PROVEEDOR[k]) ? String(PROVEEDOR[k]) : ''; } catch (e) { return ''; } }
@@ -53,7 +53,7 @@ var TIPOS_ALERTA = {
 };
 
 var CFG_DEF = {
-  empresa: { nombre: 'Mi empresa', nit: '', direccion: '', telefono: '', logo: '', color: '', correoDatos: '', responsableDatos: '', titularSoftware: '' },
+  empresa: { nombre: 'Mi empresa', nit: '', direccion: '', telefono: '', logo: '', color: '', correoDatos: '', responsableDatos: '', titularSoftware: '', icono: 'soldador' },
   urlApp: '', actualizarSolo: true, reportarProveedor: true, contactoProveedor: '', zona: 'America/Bogota', periodoNomina: 'quincenal',
   marcarAlmuerzo: false, fotoProbabilidad: 30, geocercaEstricta: false, soloCentroAsignado: false, maxPrecisionGps: 120, qrVentanaSeg: 60, fotoEnAnomalia: true, radioDefecto: 150, toleranciaMin: 5, recordatorioMin: 5, recordatorioCorreo: false,
   factorPrestacional: 0, fatigaHorasMax: 10, fatigaAvisoMin: 30, codigosConcepto: {},

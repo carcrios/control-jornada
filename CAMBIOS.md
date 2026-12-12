@@ -1,5 +1,31 @@
 # Cambios
 
+## 1.8.1 — 2026-11-25 (pantalla principal del trabajador)
+- Una barra va avanzando desde la entrada hasta la hora de salida programada, con un ícono que la recorre. Por defecto es una máscara de soldadura; también puede ser un casco de obra, una persona o ninguno (Configuración → Empresa).
+- Encima del botón grande se ve cuánto llevas trabajado hoy, ya sin el almuerzo, y se actualiza cada 30 segundos.
+- En la barra, la entrada es una empresa y la salida una casa. El ícono de la jornada aparece al marcar la llegada.
+- Frase del día: 365 frases propias en primera persona, una distinta cada día del año, sobre seguridad, equipo, familia y buen trabajo.
+- Los botones de la pantalla principal ya no se oscurecen al pasar el mouse.
+- Ventanas que se abren desde abajo hechas de nuevo: nunca pasan del alto visible (también en iPhone, con las barras del navegador) y siempre muestran «← Volver» y la X arriba.
+- Arreglado: en el celular el letrero de recordatorios salía sin el botón «Activar». En iPhone (donde una página no puede dar notificaciones) explica cómo agregar la app a la pantalla de inicio.
+- «Mis jornadas» muestra el tiempo del día en curso («3 h 05 min hasta ahora») en vez de 0 h.
+- La pantalla principal ocupa justo el alto libre del celular: el reloj, la barra y el botón crecen o se encogen según el espacio, sin dejar hueco abajo y sin deslizar (probado de 360×640 a 412×860).
+- El alto libre se calcula también en iPhone (Safari y Brave) y se recalcula cuando aparecen o se esconden las barras del navegador.
+- La máscara nunca tapa el edificio ni la casa de la barra.
+- «Deshacer «Llegué» 1:55» en una sola línea discreta.
+- En celulares, el botón de la cabecera dice «Admin», «Equipo» o «Yo» para que el nombre de la empresa quepa.
+- En pantallas bajas, la hora del permiso va dentro del botón («Salir a mi permiso · 14:00»). El letrero de recordatorios no sale los días con permiso.
+- Botón «Atrás» arriba a la izquierda en toda la aplicación: vuelve a la pantalla, pestaña o sección anterior y cierra las ventanas abiertas. El botón atrás del celular hace lo mismo.
+- El aviso «La página ya está en la versión…» trae el botón «Actualizar el servidor ahora» y muestra el resultado.
+- Cuando la API de Apps Script está apagada, el aviso dice con qué cuenta exacta hay que activarla.
+- «3. Revisar instalación» tiene una fila nueva: prueba de verdad si la empresa puede actualizarse sola.
+- Arreglado: «Buscar y actualizar ahora» recargaba la pantalla aunque la actualización no se hubiera podido hacer, sin decir por qué. Ahora muestra el motivo y solo recarga si de verdad se instaló una versión nueva.
+- El permiso aprobado del día queda como un botón «Salir a mi permiso» debajo del botón grande, con su horario.
+- Todo cabe en una sola pantalla del celular, sin deslizar, incluso en celulares pequeños (360 × 740).
+- Franja para activar los recordatorios. Se cierra con la ×.
+- «Lo que llevas este periodo» y «Mis jornadas» pasan a dos accesos abajo, que se abren al tocarlos. Ya no hay que bajar tanto.
+- Guías y videos actualizados con la pantalla nueva.
+
 ## 1.8.0 — 2026-11-24 (actualización automática y panel de proveedor)
 - Actualización automática: cada noche la instalación de cada empresa revisa si hay una versión nueva en tu página y se actualiza sola (código, versión y aplicación web, sin cambiar el enlace). También con «Actualizar ahora» en Configuración → Licencia y versión, o en el menú de la hoja. Requiere activar una vez la API de Apps Script en la cuenta de la empresa.
 - Proveedor.gs: la dirección de la página, la clave de licencias y el enlace del panel van en un archivo aparte que la actualización nunca toca.

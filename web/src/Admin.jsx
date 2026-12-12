@@ -1,4 +1,5 @@
 import { Asistente, RevisionImportacion, SelectorPlantilla, leerExcelPersonas, plantillaExcel } from './Arranque.jsx';
+import { usePaso } from './nav.js';
 import { IconoRevision, RevisionDia, UbicarObras } from './Supervisor.jsx';
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlarmClock, BellRing, Building2, CalendarCheck, ClipboardList, Download, FileSpreadsheet, HeartPulse, Image, LayoutDashboard, LogOut, MapPin, Pencil, Plus, RefreshCw, Settings, Stethoscope, Timer, Upload, Users, Wallet, KeyRound, LocateFixed, CalendarClock, BarChart3, Copy, MessageCircle, Search, ChevronDown, Sparkles, HelpCircle, Zap, Send, ClockAlert } from 'lucide-react';
@@ -322,7 +323,7 @@ const MENU = [['Día a día', [['tablero', 'Hoy', LayoutDashboard], ['revision',
   ['Empresa', [['personal', 'Personal', Users, 'usuarios'], ['centros', 'Obras y sedes', Building2], ['turnos', 'Turnos', CalendarClock, null, 'turnos'], ['comunicados', 'Comunicados', Megaphone, null, 'autoservicio'], ['alertas', 'Alertas', BellRing], ['config', 'Configuración', Settings], ['arranque', 'Asistente de inicio', Sparkles], ['sistema', 'Sistema', HeartPulse]]]];
 export default function Admin({ yo, recargarYo, alSalir }) {
   window.__yo = yo;
-  const [sub, setSub] = useState(''), [vista, setVista] = useState('tablero'), centrosC = useCarga(() => api('adminCentros'), []), pend = useCarga(() => tableroCompartido().then((d) => d.pendientes), [vista === 'tablero']), sup = yo.usuario.rol !== 'admin';
+  const [lugar, irLugar] = usePaso('tablero|'), [vista, sub] = lugar.split('|'), centrosC = useCarga(() => api('adminCentros'), []), pend = useCarga(() => tableroCompartido().then((d) => d.pendientes), [vista === 'tablero']), sup = yo.usuario.rol !== 'admin';
   const [qMenu, setQMenu] = useState(''), [plegados, setPlegados] = useState(() => { try { return JSON.parse(localStorage.getItem('cj.menuPlegado') || '[]'); } catch { return []; } });
   const plegar = (g) => { const l = plegados.includes(g) ? plegados.filter((x) => x !== g) : [...plegados, g]; setPlegados(l); try { localStorage.setItem('cj.menuPlegado', JSON.stringify(l)); } catch { /* sin almacenamiento */ } };
   const sinTilde = (t) => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -330,7 +331,7 @@ export default function Admin({ yo, recargarYo, alSalir }) {
   const menu = (sup ? [['Mi equipo', MENU[0][1].filter((x) => ['tablero', 'revision', 'marcaciones', 'permisos', 'extras', 'envivo', 'kiosco'].includes(x[0])).concat([['ubicacion', 'Ubicación de obras', MapPin], ['informes', 'Informes', BarChart3]])]] : MENU).map(([g, l]) => [g, l.filter(vale)]);
   const [expG, setExpG] = useState(null);
   const [saltoAsist, setSaltoAsist] = useState(() => { try { return !!localStorage.getItem('cj.asistenteSaltado'); } catch { return false; } });
-  const centros = centrosC.datos || [], ir = (v, s) => { setVista(v); setSub(s || ''); window.scrollTo(0, 0); }, n = (k) => (k && pend.datos ? pend.datos[k] : 0);
+  const centros = centrosC.datos || [], ir = (v, s) => { irLugar(v + '|' + (s || '')); window.scrollTo(0, 0); }, n = (k) => (k && pend.datos ? pend.datos[k] : 0);
   const comun = { centros, cfg: yo.cfg, ir, soloVer: sup, yo, modulos: Object.fromEntries((yo.licencia?.modulos || ['asistencia', 'nomina', 'permisos', 'turnos', 'prestamos', 'autoservicio', 'kiosco', 'qr', 'presupuesto', 'tablero360', 'seguridadPro']).map((m) => [m, true])) };
   return <><BandaLicencia yo={yo} ir={ir} /><div className="admin">
     <nav className="admin-nav no-imprimir" aria-label="Administración">

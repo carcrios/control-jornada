@@ -71,7 +71,7 @@ function crear(opciones = {}) {
   (opciones.reemplazar || []).forEach(([a, b]) => { if (!codigo.includes(a)) throw new Error('reemplazo no encontrado: ' + a); codigo = codigo.replace(a, b); });
   const nombres = Object.keys(G);
   const S = new Function(...nombres, codigo + `
-    ;return { agregar, prop_, buscar, guardar, vueltas_, actualizar_, reportarAlPanel_, compararVersion_, armarProveedor_, ponerAlDiaTrasActualizar_, marcDesde_, tareaDiaria, doPost, doGet, archivarHistorico_, instalar, tareaCada5, tareaCada15, tareaDiaria, limpiarDatos_, respaldar_, prop_, leer, cfgSet_, Motor,
+    ;return { agregar, prop_, buscar, guardar, vueltas_, actualizar_, reportarAlPanel_, compararVersion_, armarProveedor_, ponerAlDiaTrasActualizar_, marcDesde_, respondeServicio_, tareaDiaria, doPost, doGet, archivarHistorico_, instalar, tareaCada5, tareaCada15, tareaDiaria, limpiarDatos_, respaldar_, prop_, leer, cfgSet_, Motor,
       ahora: function (x) { _AHORA = x; }, limpiar: function () { _c = {}; _cfg = null; } };`)(...nombres.map(n => G[n]));
   const api = (a, d, t) => JSON.parse(S.doPost({ postData: { contents: JSON.stringify({ a, d, t }) } }).texto);
   return { S, api, hojas, props, cache, archivos, correos };

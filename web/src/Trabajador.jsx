@@ -1,8 +1,10 @@
 import { PanelAccesibilidad, hablar } from './a11y.jsx';
 import { createPortal } from 'react-dom';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, CalendarDays, Camera, Check, Clock, Download, FileText, History, KeyRound, LogOut, MapPin, MessageCircle, Plus, Printer, ArrowLeft, UserRound, Wallet, LayoutGrid, QrCode, ScanLine, CheckCircle2, CalendarCheck, LogIn, UtensilsCrossed, Undo2, CloudOff, HelpCircle } from 'lucide-react';
-import { api, bandeja, reintentable, reloj } from './api.js';
+import { Bell, CalendarDays, Camera, Check, Clock, Download, FileText, History, KeyRound, LogOut, MapPin, MessageCircle, Plus, Printer, ArrowLeft, UserRound, Wallet, LayoutGrid, QrCode, ScanLine, CheckCircle2, CalendarCheck, LogIn, UtensilsCrossed, Undo2, CloudOff, HelpCircle, Building2, House, Sparkles } from 'lucide-react';
+import { fraseDelDia } from './frases.js';
+import { atras, usePaso } from './nav.js';
+import { api, bandeja, guardado, reintentable, reloj } from './api.js';
 import { Aviso, Boton, Campo, Estado, Hoja, Insignia, Tarjeta, Vacio, useAvisos, useCarga, useForm, Confirmar, recordarTexto } from './ui.jsx';
 import { ErrorPermiso, NOMBRE_TIPO, CORTO_TIPO, TIPOS, ahoraISO, comoPermitir, comprimir, comprimirArchivo, fechaCorta, fechaLarga, horas, horasDec, hoyISO, idNuevo, notificacionesActivas, pedirNotificaciones, pesos, programarRecordatorios, sumarDias, ubicar, saludo } from './util.js';
 import { DetallePermiso, nombreEstado, tonoPermiso } from './Firma.jsx';
@@ -70,6 +72,19 @@ export function Camara({ tipo, alTerminar }) {
   </div>, document.body);
 }
 
+/* Ícono que recorre la jornada (dibujos propios, sencillos) */
+function IconoJornada({ tipo }) {
+  if (tipo === 'ninguno') return null;
+  if (tipo === 'persona') return <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#fff" /><circle cx="20" cy="15" r="6.5" fill="#0C1729" /><path d="M8 33c1.8-6.5 6.6-10 12-10s10.2 3.5 12 10" fill="#0C1729" /></svg>;
+  if (tipo === 'casco') return <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#fff" /><path d="M8 25c0-7.2 5.2-12.5 12-12.5S32 17.8 32 25z" fill="#F2A900" /><rect x="18" y="10" width="4" height="8" rx="1.5" fill="#D18F00" /><rect x="5.5" y="24.5" width="29" height="4" rx="2" fill="#D18F00" /></svg>;
+  // Máscara de soldadura: casco gris con visor oscuro
+  return <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#fff" /><path d="M10 13c0-4 4.5-7 10-7s10 3 10 7v12c0 5.5-4.5 9-10 9s-10-3.5-10-9z" fill="#3B4A50" /><rect x="13" y="15" width="14" height="7" rx="1.6" fill="#0B2A1F" /><rect x="14.2" y="16.2" width="11.6" height="4.6" rx="1" fill="#1E7A4C" opacity=".85" /><path d="M14 28h12" stroke="#22303A" strokeWidth="2" strokeLinecap="round" /><circle cx="11" cy="18" r="1.6" fill="#22303A" /><circle cx="29" cy="18" r="1.6" fill="#22303A" /></svg>;
+}
+const minDe = (hm) => { const [a, b] = String(hm || '0:0').split(':').map(Number); return a * 60 + b; };
+const MESES_C = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const diaMes = (f) => `${+String(f).slice(8, 10)} ${MESES_C[+String(f).slice(5, 7) - 1]}`;
+const durTexto = (min) => `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')} min`;
+
 function Reloj() {
   const [t, setT] = useState(new Date());
   useEffect(() => { const i = setInterval(() => setT(new Date()), 1000); return () => clearInterval(i); }, []);
@@ -78,7 +93,7 @@ function Reloj() {
 }
 
 /* ---------- Inicio: tarjeta de tiempo + resumen de horas y dinero ---------- */
-function Inicio({ yo, actualizar, recargar }) {
+function Inicio({ yo, actualizar, recargar, irA }) {
   const { resumen, centros, usuario, cfg } = yo, avisos = useAvisos();
   const [fase, setFase] = useState(null), [vuelta, setVuelta] = useState(0), [bloqueo, setBloqueo] = useState(null), [camara, setCamara] = useState(null), [olvido, setOlvido] = useState(false), [detalle, setDetalle] = useState(false);
   const [centroSel, setCentroSel] = useState(yo.hoy.centroId || usuario.centroId || ''), [pend, setPend] = useState(() => bandeja.mias(usuario.cedula).length), [rech, setRech] = useState(() => bandeja.rechazadas(usuario.cedula));
@@ -205,19 +220,41 @@ function Inicio({ yo, actualizar, recargar }) {
     try { const r = await api('marcarDeshacer', { id: x.id }); actualizar({ hoy: r.hoy, resumen: r.resumen }); avisos.info(`Listo: se borró «${BOTON[r.tipo][0]}». Márcalo de nuevo cuando corresponda.`, 7000); }
     catch (e) { avisos.error(e); } finally { setFase(null); setVuelta((v) => v + 1); }
   }
+  // Cada 30 s: la barra de la jornada avanza y el tiempo trabajado de hoy se actualiza
+  const [, setTic] = useState(0); useEffect(() => { const i = setInterval(() => setTic((x) => x + 1), 30000); return () => clearInterval(i); }, []);
+  const ahoraM = (() => { const d = reloj.ahora(); return d.getHours() * 60 + d.getMinutes(); })();
+  const jornada = (() => {
+    if (!m.entrada) return { avance: 0, trabajado: null };
+    const ent = minDe(m.entrada); let fin = m.salida ? minDe(m.salida) : ahoraM; if (fin < ent) fin += 1440;
+    let t = fin - ent;
+    if (hoy.almManual) { if (m.sal_alm) { let a = minDe(m.sal_alm), b = m.ent_alm ? minDe(m.ent_alm) : fin; if (a < ent) a += 1440; if (b < a) b += 1440; t -= Math.max(0, Math.min(b, fin) - a); } }
+    else if (h && h.ai && h.af && !(hoy.sinAlmuerzo && hoy.sinAlmuerzo.estado !== 'rechazado')) { let a = minDe(h.ai), b = minDe(h.af); if (a < ent) { a += 1440; b += 1440; } t -= Math.max(0, Math.min(fin, b) - Math.max(ent, a)); }
+    let prog = h && h.s ? minDe(h.s) : ent + 480; if (prog <= ent) prog += 1440;
+    return { avance: m.salida ? 1 : Math.max(0, Math.min(1, (fin - ent) / (prog - ent))), trabajado: Math.max(0, t), cerrada: !!m.salida };
+  })();
+  const icono = cfg.empresa?.icono || 'soldador';
+  // iPhone: los navegadores no dan notificaciones a una página; solo si la app se agrega a la pantalla de inicio
+  const esIos = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const instalada = window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
+  const [notifPend, setNotifPend] = useState(() => !guardado.leer('cj.notifNo', false) && ('Notification' in window ? Notification.permission === 'default' : esIos && !instalada));
+  const notifIos = !('Notification' in window) && esIos && !instalada;
+  const activarNotif = async () => { const r = await pedirNotificaciones(); setNotifPend(false); if (r === 'granted') { programarRecordatorios(yo.hoy, cfg.recordatorioMin); avisos.ok('Listo: te avisamos antes de tu hora de entrada y de salida.'); } else if (r === 'denied') avisos.error('Las notificaciones quedaron bloqueadas. Puedes activarlas en los ajustes del navegador.'); };
+  const [verPago, setVerPago] = useState(false), [verJornadas, setVerJornadas] = useState(false);
+  // En el celular la pantalla principal ocupa justo el alto libre (entre la cabecera y la barra inferior)
+  const refInicio = useRef(null);
+  useEffect(() => {
+    const raiz = document.documentElement;
+    const ajustar = () => { const el = refInicio.current; if (!el) return;
+      const nav = document.querySelector('.nav-inferior'), top = el.getBoundingClientRect().top + window.scrollY, navH = nav ? nav.getBoundingClientRect().height : 0;
+      raiz.style.setProperty('--arriba-inicio', top + 'px'); raiz.style.setProperty('--alto-nav', navH + 'px'); };
+    ajustar(); const t1 = setTimeout(ajustar, 300), t2 = setTimeout(ajustar, 1500);
+    window.addEventListener('resize', ajustar); window.visualViewport?.addEventListener('resize', ajustar);
+    const ro = 'ResizeObserver' in window ? new ResizeObserver(ajustar) : null; ro?.observe(document.body);
+    return () => { clearTimeout(t1); clearTimeout(t2); window.removeEventListener('resize', ajustar); window.visualViewport?.removeEventListener('resize', ajustar); ro?.disconnect(); };
+  }, []);
   const textoFase = { gps: 'Obteniendo tu ubicación…', foto: 'Esperando la foto…', qr: 'Esperando el código de la obra…', enviando: 'Registrando…' }[fase];
-  return <div className="pila">
+  return <div className="pila inicio" ref={refInicio}>
     <Recordatorios hoy={hoy} sig={sig} reloj={reloj} alOlvido={(o) => (hoy.ayerSinSalida && o.tipo === 'salida' && o.fecha === hoy.ayerSinSalida.fecha ? setAyer({ hora: hoy.ayerSinSalida.horaSalidaHorario || (h && h.s) || '17:00', conEntrada: false }) : setOlvido(o))} />
-    {hoy.permiso && <section className={`permiso-hoy ${hoy.permiso.fase}`} aria-label="Permiso aprobado para hoy">
-      <div className="fila" style={{ gap: 10, alignItems: 'flex-start' }}><CalendarCheck size={26} aria-hidden="true" style={{ flex: 'none', marginTop: 2 }} />
-        <div className="crece"><strong>{hoy.permiso.fase === 'salir' ? 'Tienes un permiso aprobado hoy' : 'Estás en tu permiso'}</strong>
-          <div>{hoy.permiso.tipoNombre}</div>
-          <div className="chico">{hoy.permiso.fase === 'salir'
-            ? <>Sales {hoy.permiso.horaSalida ? `a las ${hoy.permiso.horaSalida}` : 'hoy'} · {hoy.permiso.regresaHoy ? `regresas hoy a las ${hoy.permiso.horaRegreso}` : `regresas el ${fechaCorta(hoy.permiso.fechaRegreso)}${hoy.permiso.horaRegreso ? ` a las ${hoy.permiso.horaRegreso}` : ''}`}</>
-            : <>Saliste a las {hoy.permiso.salidaReal} · debes regresar a las {hoy.permiso.horaRegreso}</>}</div></div></div>
-      <Boton ancho icono={hoy.permiso.fase === 'salir' ? LogOut : LogIn} disabled={!!fase} cargando={fase === 'enviando'} onClick={() => (hoy.permiso.fase === 'salir' ? setConfPerm(true) : usarPermiso())}>
-        {hoy.permiso.fase === 'salir' ? 'Salir a mi permiso' : 'Regresé del permiso'}</Boton>
-    </section>}
     <Hoja abierta={!!sinAlm} alCerrar={() => setSinAlm(null)} titulo="No salí a almuerzo">{sinAlm && <div className="pila">
       <p className="suave">Cuéntanos quién te autorizó a trabajar sin salir a almuerzo y por qué. Tu jefe lo revisa: si lo aprueba, ese tiempo cuenta como trabajado.</p>
       <Campo como="select" etiqueta="¿Quién lo autorizó?" value={sinAlm.autoriza} onChange={(e) => setSinAlm({ ...sinAlm, autoriza: e.target.value })}>
@@ -233,23 +270,32 @@ function Inicio({ yo, actualizar, recargar }) {
     <section className="reloj-tarjeta" aria-label="Tarjeta de tiempo de hoy">
       <p className="saludo">{saludo()}, {usuario.nombre.split(' ')[0]}</p>
       <div className="fecha">{fechaLarga(hoy.fecha)}{hoy.festivo ? ' · festivo' : ''}</div>
-      {h && h.ai && h.af && <div className="chico" style={{ opacity: .85 }}>Almuerzo {h.ai}–{h.af}{hoy.almManual ? '' : hoy.sinAlmuerzo ? ' (no salió)' : ' · se descuenta solo'}</div>}
+      {h && h.ai && h.af && <div className="chico linea-alm" style={{ opacity: .85 }}>Almuerzo {h.ai}–{h.af}{hoy.almManual ? '' : hoy.sinAlmuerzo ? ' (no salió)' : ' · se descuenta solo'}</div>}
       <Reloj />
-      <ol className={`riel${hoy.almManual ? '' : ' dos'}`} aria-label="Marcaciones de la jornada">{TIPOS.filter((t) => hoy.almManual || t === 'entrada' || t === 'salida').map((t) => { const sinA = hoy.sinAlmuerzo && hoy.sinAlmuerzo.estado !== 'rechazado' && (t === 'sal_alm' || t === 'ent_alm') && !m[t]; const omit = sinA || (!m[t] && TIPOS.some((x) => TIPOS.indexOf(x) > TIPOS.indexOf(t) && m[x]));
-        return <li key={t} className={m[t] ? 'hecho' : t === sig ? 'sigue' : omit ? 'omitido' : ''} aria-current={t === sig ? 'step' : undefined}><span className="marca-p">{m[t] && <Check size={13} strokeWidth={3.5} aria-hidden="true" />}</span><span>{CORTO_TIPO[t]}</span><span className="oculto-visual">{m[t] ? ', hecha' : t === sig ? ', es la siguiente' : omit ? ', sin marcar' : ', pendiente'}</span>{(() => { const prog = !m[t] && !sinA && !omit && h && h[PROG[t]]; return <><span className={`hora-p${prog ? ' prog' : ''}`}>{m[t] || (sinA ? (t === 'sal_alm' ? 'no salió' : '') : omit ? 'sin marcar' : prog ? h[PROG[t]] : '')}</span><span className="hora-prog">{m[t] ? 'marcada' : prog ? 'programada' : ''}</span></>; })()}</li>; })}</ol>
+      <ol className={`riel${hoy.almManual ? '' : ' dos'}`} aria-label="Marcaciones de la jornada" style={{ '--avance': jornada.avance }}>
+        <li className="riel-avance" aria-hidden="true"><span className="riel-lleno" />{icono !== 'ninguno' && m.entrada && <span className={`riel-icono${m.entrada && !m.salida ? ' anda' : ''}`}><IconoJornada tipo={icono} /></span>}</li>{TIPOS.filter((t) => hoy.almManual || t === 'entrada' || t === 'salida').map((t) => { const sinA = hoy.sinAlmuerzo && hoy.sinAlmuerzo.estado !== 'rechazado' && (t === 'sal_alm' || t === 'ent_alm') && !m[t]; const omit = sinA || (!m[t] && TIPOS.some((x) => TIPOS.indexOf(x) > TIPOS.indexOf(t) && m[x]));
+        return <li key={t} className={m[t] ? 'hecho' : t === sig ? 'sigue' : omit ? 'omitido' : ''} aria-current={t === sig ? 'step' : undefined}><span className={`marca-p${t === 'entrada' || t === 'salida' ? ' con-icono' : ''}`}>{t === 'entrada' ? <Building2 size={16} strokeWidth={2.4} aria-hidden="true" /> : t === 'salida' ? <House size={16} strokeWidth={2.4} aria-hidden="true" /> : m[t] && <Check size={13} strokeWidth={3.5} aria-hidden="true" />}</span><span>{CORTO_TIPO[t]}</span><span className="oculto-visual">{m[t] ? ', hecha' : t === sig ? ', es la siguiente' : omit ? ', sin marcar' : ', pendiente'}</span>{(() => { const prog = !m[t] && !sinA && !omit && h && h[PROG[t]]; return <><span className={`hora-p${prog ? ' prog' : ''}`}>{m[t] || (sinA ? (t === 'sal_alm' ? 'no salió' : '') : omit ? 'sin marcar' : prog ? h[PROG[t]] : '')}</span><span className="hora-prog">{m[t] ? 'marcada' : prog ? 'programada' : ''}</span></>; })()}</li>; })}</ol>
       <div className="zona-marcar">
         {sig ? <>
           {centros.length > 1 && !m.entrada && <label className="fila chico" style={{ gap: 8 }}><MapPin size={16} aria-hidden="true" />Estoy en
             <select className="entrada" style={{ width: 'auto', minHeight: 36, maxWidth: 220 }} value={centroSel} onChange={(e) => setCentroSel(e.target.value)}>{centros.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}</select></label>}
           {!ocupado && h && (sig === 'entrada' ? h.e : sig === 'salida' ? h.s : null) && (() => { const meta = sig === 'entrada' ? h.e : h.s, [hh, mm] = meta.split(':').map(Number), d = reloj.ahora(), dif = hh * 60 + mm - (d.getHours() * 60 + d.getMinutes());
             const nota = sig === 'entrada' ? (dif > 0 ? `faltan ${dif < 60 ? dif + ' min' : Math.floor(dif / 60) + ' h ' + (dif % 60) + ' min'}` : dif === 0 ? 'es ahora' : `vas ${-dif} min tarde`) : (dif > 0 ? `faltan ${dif < 60 ? dif + ' min' : Math.floor(dif / 60) + ' h ' + (dif % 60) + ' min'}` : 'ya es tu hora de salida');
-            return <p className={`hora-debe${sig === 'entrada' && dif < 0 ? ' tarde' : ''}`}>{sig === 'entrada' ? 'Debes ingresar a las' : 'Tu salida es a las'} <strong>{meta}</strong> <span>{nota.charAt(0).toUpperCase() + nota.slice(1)}</span></p>; })()}
+            return sig === 'entrada' ? <p className={`hora-debe${dif < 0 ? ' tarde' : ''}`}>Debes ingresar a las <strong>{meta}</strong> <span>{nota.charAt(0).toUpperCase() + nota.slice(1)}</span></p> : null; })()}
+          {!ocupado && sig !== 'entrada' && jornada.trabajado != null && <p className="hora-debe llevas">Llevas <strong>{durTexto(jornada.trabajado)}</strong> trabajadas</p>}
           {ocupado ? <div className="fila" role="status" aria-live="polite" style={{ minHeight: 68 }}><span className="giro" aria-hidden="true" /><span className="que">{textoFase}</span></div>
             : (() => { const [txt, I] = BOTON[sig]; return <button key={vuelta + sig} type="button" className={`boton-marcar ${sig}`} onClick={() => (sig === 'entrada' && hoy.ayerSinSalida ? setAyer({ hora: hoy.ayerSinSalida.horaSalidaHorario || (h && h.s) || '17:00', conEntrada: true }) : marcar(sig))}><I size={34} aria-hidden="true" /><span>{txt}</span></button>; })()}
         </> : <p className="que" role="status">Jornada de hoy completa. ¡Buen descanso!</p>}
-        {deshacer && quedan > 0 && !ocupado && <Boton variante="texto" icono={Undo2} className="btn-deshacer" onClick={hacerDeshacer}>¿Te equivocaste? Deshacer «{BOTON[deshacer.tipo][0]}» ({Math.floor(quedan / 60)}:{String(quedan % 60).padStart(2, '0')})</Boton>}
+        {!sig && jornada.trabajado != null && <p className="llevas-hoy">Hoy trabajaste <strong>{durTexto(jornada.trabajado)}</strong></p>}
+        {deshacer && quedan > 0 && !ocupado && <Boton variante="texto" icono={Undo2} className="btn-deshacer" onClick={hacerDeshacer} aria-label={`¿Te equivocaste? Deshacer «${BOTON[deshacer.tipo][0]}». Quedan ${quedan} segundos`}>Deshacer «{BOTON[deshacer.tipo][0]}» <span className="num">{Math.floor(quedan / 60)}:{String(quedan % 60).padStart(2, '0')}</span></Boton>}
         {!ocupado && puedeSinAlm && yaPasoAlm && <Boton variante="secundario" icono={UtensilsCrossed} className="btn-sin-alm" onClick={abrirSinAlm}>¿No saliste a almuerzo? Repórtalo</Boton>}
         {hoy.sinAlmuerzo && <p className="chico" role="status" style={{ marginTop: 10, textAlign: 'center' }}>Hoy sin almuerzo · autoriza {hoy.sinAlmuerzo.autorizaNombre} · {hoy.sinAlmuerzo.estado === 'aprobado' ? 'aprobado' : 'pendiente de aprobación'}</p>}
+        {hoy.permiso && !ocupado && <div className={`permiso-hoy ${hoy.permiso.fase}`} aria-label="Permiso aprobado para hoy">
+          <Boton ancho icono={hoy.permiso.fase === 'salir' ? LogOut : LogIn} disabled={!!fase} cargando={fase === 'enviando'} onClick={() => (hoy.permiso.fase === 'salir' ? setConfPerm(true) : usarPermiso())}>
+            {hoy.permiso.fase === 'salir' ? 'Salir a mi permiso' : 'Regresé del permiso'}<span className="permiso-hora">{hoy.permiso.fase === 'salir' ? (hoy.permiso.horaSalida ? ` · ${hoy.permiso.horaSalida}` : '') : (hoy.permiso.horaRegreso ? ` · ${hoy.permiso.horaRegreso}` : '')}</span></Boton>
+          <span className="permiso-linea">{hoy.permiso.fase === 'salir'
+            ? <>{hoy.permiso.horaSalida || 'Hoy'}{hoy.permiso.regresaHoy ? ` a ${hoy.permiso.horaRegreso}` : ` · regresas el ${fechaCorta(hoy.permiso.fechaRegreso)}`}</>
+            : <>Saliste {hoy.permiso.salidaReal} · regresas {hoy.permiso.horaRegreso}</>} · {hoy.permiso.tipoNombre}</span></div>}
         {!ocupado && <div className="acciones-sec">
             {puedeSinAlm && !yaPasoAlm && <Boton variante="secundario" icono={UtensilsCrossed} onClick={abrirSinAlm}>No salí a almuerzo</Boton>}
             {sig === 'sal_alm' && <Boton variante="secundario" onClick={() => marcar('salida')}>Salir por hoy</Boton>}
@@ -266,7 +312,17 @@ function Inicio({ yo, actualizar, recargar }) {
     {pend > 0 && <Aviso tono="aviso"><strong>{pend} marcación(es) por enviar.</strong> Están guardadas en este celular; se envían solas al volver la señal. <Boton chico variante="secundario" onClick={enviarPendientes}>Enviar ahora</Boton></Aviso>}
     {resumen.incompletos?.length > 0 && <Aviso tono="aviso"><strong>Te faltó marcar la salida</strong> el {resumen.incompletos.map(fechaCorta).join(', ')}. Mientras no la completes, ese día no suma horas. <Boton chico variante="secundario" onClick={() => setOlvido({ tipo: 'salida', fecha: resumen.incompletos[0] })}>Poner la hora en que salí</Boton></Aviso>}
 
-    <Tarjeta titulo="Lo que llevas este periodo" accion={<span className="suave chico">{fechaCorta(resumen.periodo.desde)} – {fechaCorta(resumen.periodo.hasta)}</span>}>
+    {notifPend && !hoy.permiso && <div className={`letrero-notif${notifIos ? " ios" : ""}`} role="region" aria-label="Activar recordatorios"><Bell size={20} aria-hidden="true" />
+      <div className="crece"><strong>{notifIos ? 'Recordatorios: agrega la app a tu inicio' : 'Recordatorios para marcar'}</strong>{!notifIos && <div className="chico">Te avisamos antes de tu hora de entrada y de salida.</div>}</div>
+      {notifIos ? <Boton chico variante="secundario" onClick={() => avisos.info('Toca el botón Compartir del navegador (el cuadro con flecha) y elige «Agregar a inicio». Después abre la app desde ese ícono.', 9000)}>Cómo</Boton> : <Boton chico onClick={activarNotif}>Activar</Boton>}<button type="button" className="cerrar-letrero" aria-label="Ahora no" onClick={() => { guardado.poner('cj.notifNo', true); setNotifPend(false); }}>×</button></div>}
+
+    <div className="atajos-inicio">
+      <button type="button" className="atajo" onClick={() => setVerPago(true)}><Wallet size={22} aria-hidden="true" /><span className="chico suave">Tu pago va en</span><strong className="num">{pesos(resumen.neto)}</strong><span className="chico">{horasDec(resumen.horas.trabajadas)} en el periodo · Ver detalle</span></button>
+      <button type="button" className="atajo" onClick={() => setVerJornadas(true)}><CalendarDays size={22} aria-hidden="true" /><span className="chico suave">Mis jornadas</span><strong>{diaMes(resumen.periodo.desde)} – {diaMes(resumen.periodo.hasta)}</strong><span className="chico">{(resumen.tardanzas || resumen.ausencias) ? `${resumen.tardanzas ? resumen.tardanzas + ' tarde' : ''}${resumen.tardanzas && resumen.ausencias ? ' · ' : ''}${resumen.ausencias ? resumen.ausencias + ' ausencia(s)' : ''}` : 'Día por día'} · Ver</span></button>
+    </div>
+    {!(notifPend && !hoy.permiso) && <figure className="frase-dia" aria-label="Frase del día"><Sparkles size={18} aria-hidden="true" /><blockquote>{fraseDelDia(hoy.fecha)}</blockquote></figure>}
+    <Hoja abierta={verPago} alCerrar={() => setVerPago(false)} titulo="Lo que llevas este periodo" alto={0.92}>{verPago && <div className="pila">
+    <p className="suave chico" style={{ margin: 0 }}>{fechaCorta(resumen.periodo.desde)} – {fechaCorta(resumen.periodo.hasta)}</p>
       <div className="plata"><span className="suave chico">Tu pago va en (aproximado, ya con descuentos)</span><span className="plata-valor">{pesos(resumen.neto)}</span></div>
       <p className="frase-pago" aria-live="polite">Llevas <strong>{horasDec(resumen.horas.trabajadas)}</strong> trabajadas{resumen.horas.extras > 0 ? <> y <strong>{horasDec(resumen.horas.extras)}</strong> extra aprobadas</> : ''} esta {yo.cfg?.periodoNomina === 'mensual' ? 'nómina' : 'quincena'}.</p>
       {(() => { const d0 = new Date(resumen.periodo.desde + 'T12:00:00'), d1 = new Date(resumen.periodo.hasta + 'T12:00:00'), hoyD = new Date(hoy.fecha + 'T12:00:00');
@@ -283,9 +339,9 @@ function Inicio({ yo, actualizar, recargar }) {
         <Boton variante="texto" chico onClick={() => setDetalle(true)}>Ver cómo se calcula</Boton>
         <Boton variante="texto" chico icono={HelpCircle} onClick={() => setGuia(true)}>¿Dudas sobre tu pago? Pregunta aquí</Boton>
       </div>
-    </Tarjeta>
 
-    <MisJornadas resumen={resumen} />
+    </div>}</Hoja>
+    <Hoja abierta={verJornadas} alCerrar={() => setVerJornadas(false)} titulo="Mis jornadas" alto={0.92}>{verJornadas && <MisJornadas resumen={resumen} />}</Hoja>
 
     <Hoja abierta={guia} alCerrar={() => setGuia(false)} titulo="Dudas sobre la nómina" alto={0.92}>{guia && <Guia enviar />}</Hoja>
     <Hoja abierta={!!ayer} alCerrar={() => setAyer(null)} titulo={hoy.ayerSinSalida ? `Falta la salida del ${fechaCorta(hoy.ayerSinSalida.fecha)}` : 'Falta una salida'} alto={0.7}>{ayer && hoy.ayerSinSalida && <div className="pila">
@@ -371,8 +427,8 @@ export function Desprendible({ n, alVolver, confirmable }) {
 }
 
 function Pagos({ yo }) {
-  const carga = useCarga(() => api('desprendibles'), []), [sel, setSel] = useState(null);
-  if (sel) return <Desprendible n={sel} confirmable={tiene(yo, 'nomina')} alVolver={() => setSel(null)} />;
+  const carga = useCarga(() => api('desprendibles'), []), [sel, setSel] = usePaso(null);
+  if (sel) return <Desprendible n={sel} confirmable={tiene(yo, 'nomina')} alVolver={atras} />;
   return <div className="pila">
     <Tarjeta titulo="Periodo en curso (estimado)" accion={<span className="suave chico">{fechaCorta(yo.resumen.periodo.desde)} – {fechaCorta(yo.resumen.periodo.hasta)}</span>}><Liquidacion l={yo.resumen} /></Tarjeta>
     <Tarjeta titulo="Mis desprendibles"><Estado carga={carga} lineas={3}>{(l) => l.length === 0 ? <Vacio icono={FileText} titulo="Aún no hay desprendibles">Aparecen aquí cuando la empresa cierra cada periodo de nómina.</Vacio> :
@@ -392,7 +448,7 @@ function MisJornadas({ resumen }) {
       {r.dias.length === 0 ? <Vacio icono={CalendarDays} titulo="Sin jornadas en estas fechas">Cuando marques, tus días aparecerán aquí.</Vacio> :
         <ul className="lista">{[...r.dias].reverse().map((d) => <li key={d.fecha}><div className="crece"><strong>{fechaCorta(d.fecha)}</strong>
           <div className="suave chico num">{d.entrada || '—'} → {d.salida || (d.incompleto ? 'sin salida' : 'en curso')}{d.salAlm ? ` · almuerzo ${d.salAlm}${d.entAlm ? '–' + d.entAlm : ''}` : ''}</div></div>
-          <div className="derecha"><span className="num">{d.incompleto ? '—' : horas(d.min)}</span><div className="fila fin" style={{ gap: 4 }}>{d.tarde > 0 && <Insignia tono="aviso">+{d.tarde} min</Insignia>}{d.extra > 0 && <Insignia tono="info">{horas(d.extra)} extra</Insignia>}{d.incompleto && <Insignia tono="peligro">incompleta</Insignia>}</div></div></li>)}</ul>}
+          <div className="derecha"><span className="num">{d.incompleto ? '—' : !d.salida && d.entrada && d.fecha === hoyISO() ? (() => { const n = reloj.ahora(); let t = n.getHours() * 60 + n.getMinutes() - minDe(d.entrada); if (t < 0) t += 1440; return `${horas(Math.max(0, t))} hasta ahora`; })() : horas(d.min)}</span><div className="fila fin" style={{ gap: 4 }}>{d.tarde > 0 && <Insignia tono="aviso">+{d.tarde} min</Insignia>}{d.extra > 0 && <Insignia tono="info">{horas(d.extra)} extra</Insignia>}{d.incompleto && <Insignia tono="peligro">incompleta</Insignia>}</div></div></li>)}</ul>}
     </div>}</Estado></Tarjeta>;
 }
 
@@ -524,7 +580,6 @@ function Recordatorios({ hoy, sig, reloj, alOlvido }) {
   if (sig === 'salida' && h.s) { const f = rel(h.s) - n; if (f > 0 && f <= 30) lista.push({ tono: 'info', t: `Te quedan ${hm(f)} para terminar la jornada (${h.s}).` }); else if (f < -15) lista.push({ tono: 'aviso', t: `Tu hora de salida era a las ${h.s}. Si sigues trabajando, son horas extra que tu jefe debe aprobar; si ya saliste, marca la salida.` }); }
   const max = (hoy.fatigaHorasMax || 10) * 60;
   if (trab >= max - 60 && sig) lista.push({ tono: 'peligro', t: `Llevas ${hm(trab)} trabajadas hoy. El máximo de la empresa es ${hoy.fatigaHorasMax || 10} h: descansa y avisa a tu supervisor.` });
-  else if (m.entrada && sig) lista.push({ tono: 'neutro', t: `Llevas ${hm(trab)} trabajadas hoy${m.sal_alm && !m.ent_alm ? ' (estás en almuerzo)' : ''}.` });
   if (!lista.length) return null;
   const item = (x, i) => <div key={i} className={`recordatorio ${x.tono}`}><span className="crece">{x.t}</span>{x.accion && <Boton chico onClick={x.accion[1]}>{x.accion[0]}</Boton>}</div>;
   const [primero, ...resto] = lista.sort((a, b) => ORDEN_TONO[a.tono] - ORDEN_TONO[b.tono]);
@@ -533,13 +588,13 @@ function Recordatorios({ hoy, sig, reloj, alOlvido }) {
 }
 
 export default function Trabajador({ yo, actualizar, recargar, alSalir }) {
-  const [tab, setTab] = useState('inicio'), com = useCarga(() => (tiene(yo, 'autoservicio') ? api('comunicadosMios') : Promise.resolve([])), []);
+  const [tab, setTab] = usePaso('inicio'), com = useCarga(() => (tiene(yo, 'autoservicio') ? api('comunicadosMios') : Promise.resolve([])), []);
   const sinLeer = (com.datos || []).filter((c) => !c.leidoEl).length;
   const tabs = [['inicio', 'Jornada', Clock], ['permisos', 'Permisos', CalendarDays], ['pagos', 'Pagos', Wallet], ['mas', 'Más', LayoutGrid, sinLeer], ['perfil', 'Perfil', UserRound]];
   return <>
     <main className="contenido" id="contenido" tabIndex={-1}>
       <h1 className="oculto-visual">{tabs.find((t) => t[0] === tab)[1]}</h1>
-      {tab === 'inicio' && <Inicio yo={yo} actualizar={actualizar} recargar={recargar} />}
+      {tab === 'inicio' && <Inicio yo={yo} actualizar={actualizar} recargar={recargar} irA={(t) => { setTab(t); window.scrollTo(0, 0); }} />}
       {tab === 'permisos' && <Permisos yo={yo} />}
       {tab === 'pagos' && <Pagos yo={yo} />}
       {tab === 'perfil' && <Perfil yo={yo} recargar={recargar} alSalir={alSalir} />}

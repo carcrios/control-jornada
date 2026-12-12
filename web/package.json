@@ -11,6 +11,8 @@
   "dependencies": {
     "@elizabthpazp/intera-ui": "1.3.0",
     "@fontsource-variable/archivo": "5.2.5",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "@fontsource-variable/public-sans": "5.2.5",
     "framer-motion": "11.18.2",
     "lucide-react": "0.468.0",

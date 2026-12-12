@@ -48,10 +48,14 @@ function urlServicio_() { var g = prop_('URL_SERVICIO'); if (g) return g; try { 
 // ¿Responde esta URL como el servidor de Control de jornada, abierta por cualquier persona sin iniciar sesión?
 function respondeServicio_(url) {
   if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url || '')) return { ok: false, por: 'formato' };
-  try { var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true }), t = r.getContentText() || '';
-    if (/Control de jornada/.test(t) && !/Panel de proveedor/.test(t)) return { ok: true };
-    if (/Panel de proveedor/.test(t)) return { ok: false, por: 'panel' };
-    if (r.getResponseCode() === 404 || /does not exist|no existe/i.test(t)) return { ok: false, por: 'borrada' };
+  // Se prueba igual que lo hace el celular: una petición POST a «publico» que debe devolver JSON
+  try {
+    var r = UrlFetchApp.fetch(url, { method: 'post', contentType: 'text/plain;charset=utf-8', payload: JSON.stringify({ a: 'publico', d: {} }), muteHttpExceptions: true, followRedirects: true });
+    var t = r.getContentText() || '', j = null; try { j = JSON.parse(t); } catch (x) { }
+    if (j && j.ok) return { ok: true };
+    if (j && /NIT no v/.test(j.error || '')) return { ok: false, por: 'panel' };
+    if (j) return { ok: false, por: 'otro' };
+    if (r.getResponseCode() === 404 || /does not exist|no existe|not found/i.test(t)) return { ok: false, por: 'borrada' };
     if (/accounts\.google|ServiceLogin|Sign in|Iniciar sesi/i.test(t)) return { ok: false, por: 'acceso' };
     return { ok: false, por: 'otro' };
   } catch (e) { return { ok: false, por: 'red' }; }
@@ -79,8 +83,12 @@ function revisarInstalacion() {
   var app = (cfg_().urlApp || prov_('app') || '').replace(/[#?].*$/, ''), okApp = false;
   if (app) try { okApp = UrlFetchApp.fetch(app, { muteHttpExceptions: true }).getResponseCode() === 200; } catch (x) { }
   bien('Página de GitHub Pages en línea (' + (app || 'sin dirección') + ')', okApp, 'Revisa que la carpeta docs esté subida y que GitHub Pages esté activo (Settings → Pages → rama main, carpeta /docs).');
+  // ¿Puede actualizarse sola? Se prueba leyendo su propio código con la API de Apps Script
+  var okApi = false, porApi = '';
+  try { apiScript_('get', '/content'); okApi = true; } catch (x) { porApi = String(x.message || x); }
+  bien('Actualización automática (API de Apps Script)', okApi, porApi || 'Abre https://script.google.com/home/usersettings con la cuenta ' + cuentaQueEjecuta_() + ' y activa «API de Google Apps Script».');
   var act = ScriptApp.getProjectTriggers().length; bien('Tareas automáticas instaladas (' + act + ')', act >= 3, 'Menú Control de jornada → 1. Instalar.');
-  var adm = leer('Usuarios').some(function (u) { return u.rol === 'admin'; }); bien('Primer administrador registrado', adm, 'Abre el enlace de la empresa, toca «Soy el administrador» y usa el código de «Ver código del primer administrador».');
+  var adm = leer('Usuarios').some(function (u) { return u.rol === 'admin'; }); bien('Primer administrador registrado', adm, p.ok ? 'Abre el enlace de arriba, escribe tu cédula y el código de «Control de jornada → Ver código del primer administrador», y crea tu contraseña.' : 'Primero arregla el servidor (primera fila).');
   // Se reporta al panel en este momento: la empresa aparece de inmediato en la consola del proveedor
   var panel = prov_('panel'), rep = null;
   if (panel) { try { rep = reportarAlPanel_(); } catch (x) { rep = { ok: false, mensaje: String(x.message || x) }; } }
@@ -90,10 +98,10 @@ function revisarInstalacion() {
   var ss = SpreadsheetApp.getActive(), h = ss.getSheetByName('Revisión') || ss.insertSheet('Revisión', 0);
   h.clear(); h.setColumnWidth(1, 430); h.setColumnWidth(2, 640);
   var todo = filas.every(function (f) { return f[0].charAt(0) === '✅'; });
-  var cab = [[todo ? 'TODO ESTÁ BIEN. Enlace para los celulares:' : 'HAY COSAS POR ARREGLAR (columna B dice cómo):', ''], [e.enlace || '', ''], ['', ''], ['Revisión', 'Cómo arreglarlo']];
+  var cab = [[todo ? 'TODO ESTÁ BIEN. Enlace para los celulares:' : 'HAY COSAS POR ARREGLAR (columna B dice cómo, de arriba hacia abajo):', ''], [p.ok ? (e.enlace || '') : '', ''], ['', ''], ['Revisión', 'Cómo arreglarlo']];
   h.getRange(1, 1, cab.length + filas.length, 2).setValues(cab.concat(filas)).setWrap(true).setVerticalAlignment('top');
   h.getRange(1, 1).setFontWeight('bold').setFontSize(13).setFontColor(todo ? '#1B7A3E' : '#B3261E'); h.getRange(4, 1, 1, 2).setFontWeight('bold');
-  if (e.enlace) h.getRange(2, 1).setFormula('=HYPERLINK("' + e.enlace + '","' + e.enlace + '")');
+  if (e.enlace && p.ok) h.getRange(2, 1).setRichTextValue(SpreadsheetApp.newRichTextValue().setText(e.enlace).setLinkUrl(e.enlace).build());
   ss.setActiveSheet(h);
 }
 function enlaceEmpresa_() {
@@ -113,7 +121,7 @@ function verEnlace() {
     : [['Falta la dirección de la página: en Apps Script, archivo Proveedor.gs, llena app con tu enlace de GitHub Pages. Mientras tanto, este es el código de conexión (pégalo en la página de la aplicación):'], [e.id]];
   h.getRange(1, 1, filas.length, 1).setValues(filas).setWrap(true);
   h.getRange(2, 1).setFontSize(13).setFontWeight('bold').setFontColor('#0E4A5A');
-  if (e.enlace) h.getRange(2, 1).setFormula('=HYPERLINK("' + e.enlace + '","' + e.enlace + '")');
+  if (e.enlace) h.getRange(2, 1).setRichTextValue(SpreadsheetApp.newRichTextValue().setText(e.enlace).setLinkUrl(e.enlace).build());
   ss.setActiveSheet(h); h.setActiveRange(h.getRange(2, 1));
   try { SpreadsheetApp.getUi().alert('Enlace de tu empresa', (e.enlace || e.id) + '\n\nTambién quedó en la pestaña «Enlace» de esta hoja.', SpreadsheetApp.getUi().ButtonSet.OK); } catch (x) { Logger.log(e.enlace || e.id); }
 }

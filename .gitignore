@@ -1,0 +1,6 @@
+node_modules/
+*.log
+.DS_Store
+# Nunca subir datos reales de personas a este repositorio
+*.xlsx
+*.csv

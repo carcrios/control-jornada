@@ -1,5 +1,6 @@
 // Autoservicio del trabajador: horario, comunicados, préstamos y compensatorios, extras, incapacidad, certificado, emergencias.
 import React, { useState } from 'react';
+import { atras, usePaso } from './nav.js';
 import { ArrowLeft, Award, Bell, CalendarClock, ChevronRight, HeartPulse, Landmark, LogOut, Megaphone, Phone, Printer, ShieldAlert, Timer } from 'lucide-react';
 import { api } from './api.js';
 import { Aviso, Boton, Campo, Estado, Insignia, Tarjeta, Vacio, useAvisos, useCarga, useForm } from './ui.jsx';
@@ -93,11 +94,11 @@ const SECCIONES = [
   ['emergencias', 'Emergencias', ShieldAlert, null, 'ARL, EPS y teléfonos'], ['sesiones', 'Cerrar sesión en todos mis celulares', LogOut, null, 'Si perdiste un equipo']
 ];
 export default function Mas({ yo, pendientesComunicados, alCambiar, alSalir }) {
-  const [v, setV] = useState(null), avisos = useAvisos();
+  const [v, setV] = usePaso(null), avisos = useAvisos();
   const vis = SECCIONES.filter(([, , , m]) => !m || (Array.isArray(m) ? m.some((x) => tiene(yo, x)) : tiene(yo, m)));
-  if (v === 'sesiones') return <div className="pila"><Volver alVolver={() => setV(null)} titulo="Cerrar sesión en todos" /><p className="suave">Se cerrará tu sesión en todos los celulares y computadores, incluido este. Tendrás que ingresar de nuevo con tu cédula y contraseña.</p>
+  if (v === 'sesiones') return <div className="pila"><Volver alVolver={atras} titulo="Cerrar sesión en todos" /><p className="suave">Se cerrará tu sesión en todos los celulares y computadores, incluido este. Tendrás que ingresar de nuevo con tu cédula y contraseña.</p>
     <Boton variante="peligro" icono={LogOut} onClick={async () => { try { await api('salirTodas'); avisos.ok('Sesiones cerradas.'); alSalir(); } catch (e) { avisos.error(e); } }}>Cerrar todas las sesiones</Boton></div>;
-  if (v) { const s = SECCIONES.find((x) => x[0] === v); return <div className="pila"><Volver alVolver={() => setV(null)} titulo={s[1]} />
+  if (v) { const s = SECCIONES.find((x) => x[0] === v); return <div className="pila"><Volver alVolver={atras} titulo={s[1]} />
     {v === 'horario' && <MiHorario />}{v === 'comunicados' && <Comunicados alCambiar={alCambiar} />}{v === 'saldos' && <PrestamosCompensatorios yo={yo} />}{v === 'extras' && <MisExtras />}
     {v === 'incapacidad' && <ReportarIncapacidad alListo={() => setV(null)} />}{v === 'certificado' && <Certificado yo={yo} />}{v === 'emergencias' && <Emergencias />}</div>; }
   return <Tarjeta><ul className="lista tocable">{vis.map(([k, t, I, , d]) => <li key={k}><button onClick={() => { setV(k); window.scrollTo(0, 0); }}><I size={22} aria-hidden="true" /><span className="crece"><strong>{t}</strong><span className="suave chico" style={{ display: 'block' }}>{d}</span></span>

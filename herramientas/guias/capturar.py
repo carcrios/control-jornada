@@ -75,13 +75,14 @@ with sync_playwright() as p:
         m.click('.boton-marcar'); disparar(m)
         cap(m, 'w10', 'Listo: salida registrada. Si no hay señal, se guarda en el celular y se envía sola.', espera=100)
         m.click('.confirmacion button:has-text("Listo")'); m.wait_for_timeout(500)
-        cap(m, 'w11', 'En «Lo que llevas» ves primero cuánto va tu pago (ya con descuentos) y luego tus horas.', '.plata')
+        cap(m, 'w28', 'La barra va de la empresa (entrada) a la casa (salida) y avanza con el ícono. Encima del botón ves cuánto llevas trabajado hoy.', '.riel', arriba=True)
+        cap(m, 'w11', 'Abajo tienes «Tu pago va en» (ya con descuentos), «Mis jornadas» (día por día) y la frase del día.', '.atajos-inicio')
     def persona_ocultar():
         m.evaluate("(c)=>{if(!document.getElementById('ocultar-demo')){const s=document.createElement('style');s.id='ocultar-demo';s.textContent=c;document.head.appendChild(s)}}", OCULTAR)
     paso('dia', dia)
 
     def dudas():
-        m.click('button:has-text("¿Dudas sobre tu pago?")'); m.wait_for_timeout(1500)
+        m.click('.atajo >> nth=0'); m.wait_for_timeout(900); m.click('button:has-text("¿Dudas sobre tu pago?")'); m.wait_for_timeout(1500)
         caja = m.get_by_role('textbox', name='Escribe o dicta tu pregunta'); caja.fill('cuánto me pagan un domingo'); m.wait_for_timeout(400)
         cap(m, 'w12', '¿Dudas sobre tu pago? Escribe o dicta la pregunta con tus palabras y la guía responde con tus propios valores.', '.respuesta-guia')
         caja.fill('no me aparecen las extras del lunes'); m.wait_for_timeout(300)
@@ -132,7 +133,7 @@ with sync_playwright() as p:
     c = b.new_context(viewport={'width': 400, 'height': 860}, device_scale_factor=2, is_mobile=True, has_touch=True, permissions=['geolocation'], geolocation=GPS)
     m = c.new_page(); m.goto(URL); m.wait_for_timeout(1300); persona(m, 'Pedro Pérez')
     def salir():
-        cap(m, 'w23', 'Cuando tienes un permiso aprobado para hoy, aparece la tarjeta con el botón «Salir a mi permiso».', '.permiso-hoy button')
+        cap(m, 'w23', 'Cuando tienes un permiso aprobado para hoy, aparece el botón «Salir a mi permiso» debajo del botón grande, con su horario.', '.permiso-hoy button')
         m.click('button:has-text("Salir a mi permiso")'); m.wait_for_timeout(600)
         cap(m, 'w24', 'Confirma y queda registrada la hora real de tu salida. Al volver, toca «Regresé del permiso».', 'button:has-text("Sí, salir ahora")')
     paso('salir', salir); c.close()
@@ -173,7 +174,7 @@ with sync_playwright() as p:
     # ---------- SUPERVISOR (celular) ----------
     c, m = abrir(p, b, 'Sara', t(2026, 11, 20, 17, 10))
     def sup():
-        m.click('text=Mi equipo'); m.wait_for_timeout(3000)
+        m.click('.btn-modo'); m.wait_for_timeout(3000)
         sel = m.locator('select[aria-label="Sección de administración"], .admin-movil select').first
         sel.select_option('revision'); m.wait_for_timeout(2000)
         cap(m, 's01', 'El supervisor solo ve a su gente. En «Revisar el día» confirma las horas o marca «No vino».', '.revision', arriba=True)

@@ -1,5 +1,5 @@
 // Cliente de la API (Apps Script). Conexión por empresa, sesión persistente, bandeja de salida sin señal y reporte de errores.
-export const VERSION = '1.8.0';
+export const VERSION = '1.8.1';
 const CFG = window.CONFIG || {};
 const FIJA = CFG.API_URL || '';                                   // una sola empresa: dirección escrita en config.js
 const BASE = CFG.BASE_API || 'https://script.google.com/macros/s/'; // varias empresas: cada una entra con su enlace

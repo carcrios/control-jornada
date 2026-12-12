@@ -285,7 +285,12 @@ export function Licencia({ yo, recargarYo }) {
   const ver = useCarga(() => api('adminVersion'), []), [buscando, setBuscando] = useState(false), [act, setAct] = useState(false);
   const activar = async () => { if (await correr(() => api('adminLicenciaActivar', { llave: llave.trim() }), 'Licencia activada.')) { setLlave(''); recargarYo(); } };
   const buscar = async () => { setBuscando(true); const r = await correr(() => api('adminLicenciaSincronizar'), null); setBuscando(false); if (r) { r.cambio ? recargarYo() : null; ver.recargar(true); } };
-  const actualizar = async () => { setAct(true); const r = await correr(() => api('adminActualizar'), null); setAct(false); ver.recargar(true); if (r && !r.sinCambios) setTimeout(() => location.reload(), 2500); };
+  // Siempre se muestra el resultado; solo se recarga la aplicación si de verdad se instaló una versión nueva
+  const avisosL = useAvisos(), [resAct, setResAct] = useState(null);
+  const actualizar = async () => { setAct(true); setResAct(null); const r = await correr(() => api('adminActualizar'), null); setAct(false); ver.recargar(true);
+    if (!r) return; setResAct(r);
+    if (r.ok === false) { avisosL.error(r.mensaje || 'No se pudo actualizar.'); return; }
+    avisosL.ok(r.mensaje || 'Listo.'); if (!r.sinCambios && r.version) setTimeout(() => location.reload(), 4000); };
   const auto = async (v) => { await correr(() => api('adminActualizar', { automatica: v }), v ? 'Se actualizará sola cada noche.' : 'Actualización automática desactivada.'); ver.recargar(true); };
   const NOMBRES = { asistencia: 'Asistencia', nomina: 'Nómina', permisos: 'Permisos', turnos: 'Turnos', prestamos: 'Préstamos', autoservicio: 'Autoservicio', kiosco: 'Kiosco', qr: 'QR de obra', presupuesto: 'Presupuesto', tablero360: 'En vivo y 360°', seguridadPro: 'Seguridad Pro' };
   return <div className="pila">
@@ -309,6 +314,7 @@ export function Licencia({ yo, recargarYo }) {
       {v.error && <Aviso tono="peligro">{v.error}</Aviso>}
       {!v.conPagina && <Aviso tono="aviso">Esta instalación no tiene la dirección de la página en Proveedor.gs, así que no puede buscar actualizaciones.</Aviso>}
       <Casilla checked={v.automatica} onChange={(e) => auto(e.target.checked)}>Actualizar sola cada noche (recomendado)</Casilla>
+      {resAct && <Aviso tono={resAct.ok === false ? 'peligro' : 'ok'} role="status">{resAct.mensaje}{resAct.ok !== false && !resAct.sinCambios && resAct.version ? ' La aplicación se recarga en unos segundos.' : ''}</Aviso>}
       <div className="fila" style={{ gap: 8 }}><Boton icono={Download} cargando={act} disabled={!v.conPagina} onClick={actualizar}>Buscar y actualizar ahora</Boton>
         {v.anterior && <Boton variante="secundario" onClick={async () => { if (window.confirm(`¿Volver a la versión ${v.anterior}? La actualización automática quedará apagada.`)) { const r = await correr(() => api('adminActualizar', { volver: true }), null); if (r) setTimeout(() => location.reload(), 2000); } }}>Volver a la versión {v.anterior}</Boton>}</div>
       {v.conPanel && <Casilla checked={v.reportar} onChange={async (e) => { await correr(() => api('adminActualizar', { reportar: e.target.checked }), null); ver.recargar(true); }}>Enviar cada noche a mi proveedor el NIT, la versión y el número de personas activas (para la licencia y el soporte). No se envían datos de los trabajadores.</Casilla>}

@@ -1,7 +1,8 @@
 import { IconoAccesibilidad, PanelAccesibilidad } from './a11y.jsx';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Ayuda from './Ayuda.jsx';
-import { Clock, LogOut, RefreshCw, ShieldCheck, UserRound, WifiOff } from 'lucide-react';
+import { atras, usePaso, useHayAtras } from './nav.js';
+import { ArrowLeft, Clock, LogOut, RefreshCw, ShieldCheck, UserRound, WifiOff } from 'lucide-react';
 import { colorLegible } from './util.js';
 import { api, sesion, configurada, alCaducarSesion, conexion, idDeTexto, urlDeId, reloj, VERSION, guardado, bandeja } from './api.js';
 import { Avisos, Boton, Aviso, Campo, Casilla, Esqueleto, Hoja, useAvisos } from './ui.jsx';
@@ -36,8 +37,17 @@ export function BotonAccesibilidad({ claro }) {
   return <><button type="button" className={`btn-a11y ${claro ? 'claro' : ''}`} onClick={() => setAbierta(true)} aria-label="Opciones de accesibilidad" title="Accesibilidad"><IconoAccesibilidad size={22} aria-hidden="true" /></button>
     <Hoja abierta={abierta} alCerrar={() => setAbierta(false)} titulo="Accesibilidad"><PanelAccesibilidad /></Hoja></>;
 }
-export function Cabecera({ empresa, children }) {
-  return <header className="cabecera no-imprimir"><div className="marca">{empresa?.logo ? <img src={empresa.logo} alt="" /> : <Clock size={26} aria-hidden="true" />}<strong>{empresa?.nombre || 'Control de jornada'}</strong></div><BotonAccesibilidad />{children}</header>;
+// Página más nueva que el servidor de la empresa: botón para ponerlo al día y ver el resultado
+function BandaServidor({ version }) {
+  const [estado, setEstado] = useState(null);
+  const ir = async () => { setEstado({ cargando: true }); try { const r = await api('adminActualizar', {}, { espera: 300000 }); setEstado({ ok: r.ok !== false, m: r.mensaje }); if (r.ok !== false && !r.sinCambios && r.version) setTimeout(() => location.reload(), 4000); } catch (e) { setEstado({ ok: false, m: e.message }); } };
+  return <div className="banda no-imprimir" role="status">
+    {estado && !estado.cargando ? <><strong>{estado.ok ? '✅ ' : '⚠️ '}</strong>{estado.m}{estado.ok ? '' : ' '}{!estado.ok && <Boton chico variante="secundario" onClick={ir}>Intentar de nuevo</Boton>}</>
+      : <>La página ya está en la versión {VERSION} y el servidor de tu empresa en la {version}. <Boton chico variante="secundario" icono={RefreshCw} cargando={estado?.cargando} onClick={ir}>Actualizar el servidor ahora</Boton></>}
+  </div>;
+}
+export function Cabecera({ empresa, children, atras: alAtras }) {
+  return <header className="cabecera no-imprimir">{alAtras && <button type="button" className="btn-atras" onClick={alAtras} aria-label="Atrás"><ArrowLeft size={22} aria-hidden="true" /><span>Atrás</span></button>}<div className="marca">{empresa?.logo ? <img src={empresa.logo} alt="" /> : <Clock size={26} aria-hidden="true" />}<strong>{empresa?.nombre || 'Control de jornada'}</strong></div><BotonAccesibilidad />{children}</header>;
 }
 
 function SinConfigurar() {
@@ -93,7 +103,7 @@ function Reconsentir({ empresa, alListo }) {
 // Compara versiones «1.8.0»: el aviso «Actualizar» solo sale si el servidor es MÁS nuevo que la página
 const cmpVer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0) ? 1 : -1; } return 0; };
 function Principal({ alSalir }) {
-  const [yo, setYo] = useState(() => sesion.yo), [error, setError] = useState(null), [modoSel, setModo] = useState(null);
+  const [yo, setYo] = useState(() => sesion.yo), [error, setError] = useState(null), [modoSel, setModo] = usePaso(null), hayAtras = useHayAtras();
   const avisos = useAvisos(), enLinea = useEnLinea(), ultima = useRef(0);
   const cargar = useCallback(async () => {
     try { const d = await api('yo', { base: location.origin + location.pathname }); ultima.current = Date.now(); reloj.poner(d.ahora); sesion.yo = d; setYo(d); setError(null); aplicarMarca(d.cfg.empresa); return d; }
@@ -123,12 +133,12 @@ function Principal({ alSalir }) {
   if (u.estado !== 'activo') return <><Cabecera empresa={empresa}><Boton variante="texto" chico icono={LogOut} onClick={salir}>Salir</Boton></Cabecera>
     <main className="acceso" id="contenido"><div className="acceso-caja pila"><h1>Tu registro está en revisión</h1><p className="suave">Hola {u.nombre.split(' ')[0]}. El administrador de {empresa.nombre} debe aprobar tu usuario antes de que puedas marcar. Cuando lo haga, toca “Revisar de nuevo”.</p><Boton onClick={() => cargar().then((d) => d && d.usuario.estado !== 'activo' && avisos.info('Aún no ha sido aprobado.'))}>Revisar de nuevo</Boton></div></main></>;
   return <div className="app">
-    <Cabecera empresa={empresa}>
-      {esJefe && <Boton variante="texto" chico icono={modo === 'admin' ? UserRound : ShieldCheck} onClick={() => setModo(modo === 'admin' ? 'yo' : 'admin')}>{modo === 'admin' ? 'Mi jornada' : u.rol === 'admin' ? 'Administrar' : 'Mi equipo'}</Boton>}
+    <Cabecera empresa={empresa} atras={hayAtras ? atras : null}>
+      {esJefe && <Boton variante="texto" chico icono={modo === 'admin' ? UserRound : ShieldCheck} className="btn-modo" onClick={() => setModo(modo === 'admin' ? 'yo' : 'admin')}><span className="txt-largo">{modo === 'admin' ? 'Mi jornada' : u.rol === 'admin' ? 'Administrar' : 'Mi equipo'}</span><span className="txt-corto">{modo === 'admin' ? 'Yo' : u.rol === 'admin' ? 'Admin' : 'Equipo'}</span></Boton>}
     </Cabecera>
     {!enLinea && <div className="banda no-imprimir" role="status"><WifiOff size={16} style={{ display: 'inline', verticalAlign: '-3px' }} aria-hidden="true" /> Sin conexión. Puedes marcar: se guardará en tu celular y se enviará al volver la señal.</div>}
     {yo.version && cmpVer(yo.version, VERSION) > 0 && <div className="banda no-imprimir" role="status">Hay una versión nueva de la aplicación. <Boton chico variante="secundario" icono={RefreshCw} onClick={actualizarApp}>Actualizar</Boton></div>}
-    {yo.version && cmpVer(yo.version, VERSION) < 0 && u.rol === 'admin' && <div className="banda no-imprimir" role="status">La página ya está en la versión {VERSION} y el servidor de tu empresa en la {yo.version}. Se pone al día solo esta noche, o ahora en Configuración → Licencia y versión.</div>}
+    {yo.version && cmpVer(yo.version, VERSION) < 0 && u.rol === 'admin' && <BandaServidor version={yo.version} />}
     {modo === 'admin' && esJefe ? <Admin yo={yo} recargarYo={cargar} alSalir={salir} /> : <Trabajador yo={yo} actualizar={actualizar} recargar={cargar} alSalir={salir} />}
     <Ayuda rol={u.rol} />
   </div>;

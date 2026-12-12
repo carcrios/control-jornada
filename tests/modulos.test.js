@@ -374,6 +374,15 @@ t('lectura por fecha: con muchas filas viejas usa solo la cola, y si una marcaci
   const r = F.S.marcDesde_('2026-09-01'); assert(r.length < 9000, 'no lee las 9.000 viejas: ' + r.length); assert(r.some((m) => m.cedula === P && m.fecha === '2026-09-14'));
   assert(F.S.marcDesde_('2024-12-01').length > 9000, 'si la fecha es anterior a la cola, lee todo');
 });
+t('revisar instalación: prueba el enlace igual que el celular (POST) y distingue panel, borrada y acceso', () => {
+  const U = 'https://script.google.com/macros/s/AKfyEMPRESA/exec'; let r = null; const resp = (cod, t) => ({ getResponseCode: () => cod, getContentText: () => (typeof t === 'string' ? t : JSON.stringify(t)) });
+  const F = empresa({ fetch: (u, o) => { assert(o.method === 'post' && JSON.parse(o.payload).a === 'publico', 'prueba con POST publico'); return r; } });
+  r = resp(200, { ok: true, d: {} }); eq(F.S.respondeServicio_(U).ok, true);
+  r = resp(200, { error: 'NIT no válido.' }); eq(F.S.respondeServicio_(U).por, 'panel');
+  r = resp(404, '<html>Sorry, the file you have requested does not exist.</html>'); eq(F.S.respondeServicio_(U).por, 'borrada');
+  r = resp(200, '<html>https://accounts.google.com/ServiceLogin</html>'); eq(F.S.respondeServicio_(U).por, 'acceso');
+  eq(F.S.respondeServicio_('https://carcrios.github.io/').por, 'formato');
+});
 t('almuerzo: por defecto no se marca y se descuenta la franja del horario; si la empresa lo pide, vuelve a pedirse', () => {
   const F = empresa(); F.hora('2026-09-14', '06:58');
   eq(sinError(F.api('marcar', { tipo: 'entrada', ...GPS }, F.tk[P])).hoy.siguiente, 'salida');
@@ -479,8 +488,8 @@ t('actualización a medias: si falló al apuntar la aplicación, la noche siguie
     if (u.endsWith('/deployments') && o.method === 'get') return resp(200, { deployments: [{ deploymentId: 'D1', deploymentConfig: { versionNumber: 8 }, entryPoints: [{ entryPointType: 'WEB_APP' }] }] });
     if (u.includes('/deployments/D1')) { puts++; return resp(200, {}); }
     return resp(500, ''); } });
-  F.S.prop_('ACT_OBJETIVO', '1.8.0'); F.S.prop_('ACT_DESPLEGADA', '1.7.0');
-  const r = F.S.actualizar_('noche'); assert(/terminó/.test(r.mensaje), r.mensaje); eq(puts, 1); eq(F.S.prop_('ACT_DESPLEGADA'), '1.8.0');
+  F.S.prop_('ACT_OBJETIVO', F.S.VERSION || '1.8.1'); F.S.prop_('ACT_DESPLEGADA', '1.7.0');
+  const r = F.S.actualizar_('noche'); assert(/terminó/.test(r.mensaje), r.mensaje); eq(puts, 1); eq(F.S.prop_('ACT_DESPLEGADA'), F.S.VERSION || '1.8.1');
 });
 t('actualización: si ya está al día no cambia nada; si el código llega incompleto se detiene', () => {
   let n = 0; const F = empresa({ proveedor: { app: 'https://app.ejemplo.co/' }, fetch: (u) => { n++; return u.includes('version.json') ? resp(200, { version: '1.8.0' }) : resp(500, ''); } });

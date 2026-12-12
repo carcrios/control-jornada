@@ -1,8 +1,8 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import '@elizabthpazp/intera-ui/dist/globals.css';
-import '@fontsource-variable/archivo/wdth.css';
-import '@fontsource-variable/public-sans/wght.css';
+import '@fontsource-variable/plus-jakarta-sans/wght.css';
+import '@fontsource-variable/inter/wght.css';
 import './estilos.css';
 import { aplicarPreferencias } from './a11y.jsx';
 aplicarPreferencias();
