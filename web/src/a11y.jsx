@@ -4,12 +4,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Accessibility, Maximize2, MessageSquareText, Mic, Square, Volume2, X } from 'lucide-react';
 
 const CLAVE = 'cj.accesibilidad';
-const BASE = { letra: 'normal', contraste: false, movimiento: false, voz: false, claro: false, subrayar: false, leerAlTocar: false };
+const BASE = { letra: 'normal', contraste: false, movimiento: false, voz: false, claro: false, oscuro: false, subrayar: false, leerAlTocar: false };
 export function preferencias() { try { return { ...BASE, ...(JSON.parse(localStorage.getItem(CLAVE) || '{}') || {}) }; } catch { return { ...BASE }; } }
 export function aplicarPreferencias(p = preferencias()) {
   const h = document.documentElement;
   h.dataset.letra = p.letra; h.dataset.contraste = p.contraste ? 'alto' : ''; h.dataset.movimiento = p.movimiento ? 'reducido' : ''; h.dataset.subrayar = p.subrayar ? 'si' : '';
-  if (p.claro) h.dataset.theme = 'light'; else if (h.dataset.theme === 'light') delete h.dataset.theme;
+  if (p.claro) h.dataset.theme = 'light'; else if (p.oscuro) h.dataset.theme = 'dark'; else delete h.dataset.theme;
   activarLeerAlTocar(!!p.leerAlTocar);
 }
 /* Leer al tocar: al tocar un botón, título o texto, el celular lo dice en voz alta (y el toque sigue funcionando). */
@@ -106,7 +106,7 @@ export function HablarPorMi({ alCerrar }) {
 /* Panel de opciones de accesibilidad */
 export function PanelAccesibilidad() {
   const [p, setP] = useState(preferencias());
-  const pon = (k, v) => { const n = { ...p, [k]: v }; setP(n); guardarPreferencias(n); if (k === 'voz' && v) hablar('Lectura en voz alta activada.', true); };
+  const pon = (k, v) => { const n = { ...p, [k]: v }; if (v && k === 'claro') n.oscuro = false; if (v && k === 'oscuro') n.claro = false; setP(n); guardarPreferencias(n); if (k === 'voz' && v) hablar('Lectura en voz alta activada.', true); };
   const Op = ({ k, children, ayuda }) => <label className="casilla"><input type="checkbox" checked={!!p[k]} onChange={(e) => pon(k, e.target.checked)} /><span>{children}{ayuda && <span className="ayuda" style={{ display: 'block' }}>{ayuda}</span>}</span></label>;
   const [comunicador, setComunicador] = useState(false), [leyendo, setLeyendo] = useState(false);
   if (comunicador) return <HablarPorMi alCerrar={() => setComunicador(false)} />;
@@ -123,6 +123,7 @@ export function PanelAccesibilidad() {
     <Op k="movimiento" ayuda="Quita animaciones y el pulso de los botones.">Reducir el movimiento</Op>
     <Op k="subrayar">Subrayar todos los enlaces y botones de texto</Op>
     <Op k="claro" ayuda="Si el celular está en modo oscuro y prefieres ver la aplicación clara.">Usar siempre el tema claro</Op>
+    <Op k="oscuro" ayuda="Fondo oscuro con el casco en 3D y luces, aunque el celular esté en modo claro.">Usar siempre el tema oscuro</Op>
     <div className="aviso info" role="note"><Mic size={20} aria-hidden="true" /><div className="crece">{dictadoDisponible
       ? 'Para dictar, toca el micrófono que aparece al lado de cada casilla de texto y habla. Para números (cédula, celular) puedes decirlos uno por uno.'
       : 'Este navegador no permite dictar dentro de la aplicación. Usa el micrófono de tu teclado: aparece al tocar cualquier casilla de texto.'}</div></div>

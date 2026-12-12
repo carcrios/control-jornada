@@ -741,6 +741,17 @@ html[data-subrayar="si"] a, html[data-subrayar="si"] .btn.texto { text-decoratio
   .cabecera .marca { min-width: 0; flex: 1; }
 }
 
+html[data-theme="dark"] {
+    color-scheme: dark;
+    --c-fondo: #070E1B; --c-superficie: #0F1B30; --c-superficie-2: #16243D; --c-borde: #23324F; --c-borde-fuerte: #52617F;
+    --c-texto: #F4F6FA; --c-texto-2: #A3ADC2;
+    --c-primario: #FF8A3D; --c-primario-fuerte: #FFA867; --c-primario-suave: #2B1F17; --c-sobre-primario: #0C1729;
+    --c-acento: #FF5A1F; --c-sobre-acento: #0C1729; --c-acento-texto: #FF8A3D; --c-producto: #7EA1F5;
+    --c-ok: #5FD3A6; --c-ok-suave: #0F2E26; --c-aviso: #F5B067; --c-aviso-suave: #34230F;
+    --c-peligro: #FF9C8F; --c-peligro-suave: #3B1A17; --c-info: #8FB0F7; --c-info-suave: #15254A;
+    --c-velo: rgba(0, 0, 0, .65);
+    --s-1: 0 1px 2px rgba(0, 0, 0, .4); --s-2: 0 8px 24px -6px rgba(0, 0, 0, .6);
+}
 /* ---------- Acabado premium estilo Apple (manual de marca) ---------- */
 :root {
   --c-fondo: #F5F5F7; --c-superficie: #FFFFFF; --c-superficie-2: #F2F2F5;
@@ -753,6 +764,7 @@ html[data-subrayar="si"] a, html[data-subrayar="si"] .btn.texto { text-decoratio
   --s-2: 0 30px 60px -24px rgba(12, 23, 41, .35);
   --vidrio: rgba(255, 255, 255, .72);
 }
+html[data-theme="dark"] { --c-fondo: #000; --c-superficie: #121214; --c-superficie-2: #1C1C1F; --c-borde: rgba(255,255,255,.1); --vidrio: rgba(22, 22, 24, .72); --c-texto-2: #A1A1AA; color-scheme: dark; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --c-fondo: #000; --c-superficie: #121214; --c-superficie-2: #1C1C1F; --c-borde: rgba(255,255,255,.1); --vidrio: rgba(22, 22, 24, .72); --c-texto-2: #A1A1AA; } }
 body { letter-spacing: -.011em; }
 h1, h2, h3 { font-weight: 700; letter-spacing: -.028em; }
@@ -781,3 +793,49 @@ h1 { font-size: clamp(1.9rem, 5vw, 2.5rem); }
 .frase-dia { background: var(--c-superficie); border: 0; box-shadow: var(--s-1); border-radius: 18px; }
 .frase-dia > svg { color: var(--c-acento-texto); }
 .frase-dia blockquote { font-style: normal; font-weight: 500; }
+
+/* ---------- Cinematográfico: casco 3D, luz y movimiento ---------- */
+.reloj-tarjeta { isolation: isolate; }
+.casco3d { position: absolute; top: 2px; right: -6px; width: 172px; height: 172px; z-index: 0; pointer-events: none; opacity: 0; transition: opacity .8s; }
+.casco3d.listo { opacity: 1; }
+.reloj-tarjeta > *:not(.casco3d) { position: relative; z-index: 1; }
+.reloj-tarjeta::before { content: ""; position: absolute; inset: -40% -40% auto auto; width: 120%; height: 120%; background: radial-gradient(closest-side, rgba(255, 90, 31, .28), transparent 70%); filter: blur(10px); animation: respira 6s ease-in-out infinite; pointer-events: none; z-index: 0; }
+@keyframes respira { 50% { transform: translate(-12px, 16px) scale(1.08); opacity: .7; } }
+.reloj { text-shadow: 0 0 36px rgba(255, 90, 31, .35); }
+.riel .riel-lleno { box-shadow: 0 0 14px rgba(255, 90, 31, .8); }
+.boton-marcar { position: relative; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
+.boton-marcar .carga { position: absolute; inset: 0; width: 0; background: rgba(255, 255, 255, .38); z-index: 0; pointer-events: none; }
+.boton-marcar > svg, .boton-marcar > span:not(.carga) { position: relative; z-index: 1; }
+.boton-marcar::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .5), transparent); transform: skewX(-20deg); animation: brillo 3.4s ease-in-out infinite; pointer-events: none; }
+@keyframes brillo { 0%, 60% { left: -60%; } 100% { left: 130%; } }
+.pista-mantener { text-align: center; font-size: .75rem; opacity: .75; margin: 6px 0 0; }
+.destello { position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit; background: radial-gradient(circle at 50% 70%, rgba(255, 170, 110, .85), rgba(255, 90, 31, .2) 45%, transparent 75%); animation: destello .7s ease-out forwards; }
+@keyframes destello { from { opacity: 1; } to { opacity: 0; } }
+/* Menú del administrador con luz */
+.admin-nav button[aria-current="page"] { background: linear-gradient(90deg, color-mix(in srgb, var(--c-acento) 20%, transparent), color-mix(in srgb, var(--c-acento) 4%, transparent)) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-acento) 35%, transparent), 0 0 24px -8px color-mix(in srgb, var(--c-acento) 70%, transparent) !important; position: relative; }
+.admin-nav button[aria-current="page"]::after { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--c-acento); box-shadow: 0 0 12px var(--c-acento); }
+.admin-nav button[aria-current="page"] svg { color: var(--c-acento-texto); filter: drop-shadow(0 0 5px color-mix(in srgb, var(--c-acento) 80%, transparent)); }
+.admin-nav button svg { transition: transform .25s; } .admin-nav button:hover svg { transform: scale(1.12); }
+@media (prefers-reduced-motion: reduce) { .reloj-tarjeta::before, .boton-marcar::after { animation: none; } }
+html[data-movimiento="reducido"] .reloj-tarjeta::before, html[data-movimiento="reducido"] .boton-marcar::after { animation: none; }
+
+/* ---------- Pantalla del trabajador como el concepto cinematográfico ---------- */
+.reloj-tarjeta { text-align: center; background: radial-gradient(120% 60% at 50% 0%, #1B2D52 0%, #0C1729 45%, #050A14 100%) !important; }
+.reloj-tarjeta .fecha, .reloj-tarjeta .saludo { text-align: center; }
+.reloj-tarjeta .saludo { font-size: 1.5rem !important; letter-spacing: -.03em; }
+.reloj-tarjeta::before { inset: auto -30% 30% -30%; width: auto; height: 70%; background: radial-gradient(closest-side, rgba(255, 90, 31, .26), transparent 70%); }
+.escena3d { height: clamp(110px, 19svh, 200px); margin: 0 -22px -6px; position: relative; }
+.escena3d .casco3d { position: absolute; inset: 0; width: 100%; height: 100%; top: 0; right: 0; }
+.reloj-tarjeta .reloj { justify-content: center; font-size: clamp(3rem, 16vw, 4.4rem) !important; }
+.reloj-tarjeta .riel { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.vidrios { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0 4px; }
+.vidrios div { background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .1); border-radius: 16px; padding: 8px 6px; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.vidrios small { display: block; font-size: .68rem; opacity: .7; } .vidrios b { font-family: var(--f-cifras); font-size: .95rem; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.reloj-tarjeta .hora-debe.llevas { display: none; }
+/* Tema claro: la escena se vuelve blanca */
+@media (prefers-color-scheme: light) { html:not([data-theme="dark"]) .reloj-tarjeta { background: radial-gradient(120% 60% at 50% 0%, #FFE7DA 0%, #FFFFFF 50%, #F7F8FA 100%) !important; color: #0C1729 !important; box-shadow: 0 30px 60px -34px rgba(12, 23, 41, .35), inset 0 0 0 1px rgba(12, 23, 41, .05) !important; } }
+html[data-theme="light"] .reloj-tarjeta { background: radial-gradient(120% 60% at 50% 0%, #FFE7DA 0%, #FFFFFF 50%, #F7F8FA 100%) !important; color: #0C1729 !important; box-shadow: 0 30px 60px -34px rgba(12, 23, 41, .35), inset 0 0 0 1px rgba(12, 23, 41, .05) !important; }
+@media (prefers-color-scheme: light) { html:not([data-theme="dark"]) .reloj-tarjeta .vidrios div { background: #fff; border-color: rgba(12, 23, 41, .06); box-shadow: 0 10px 24px -16px rgba(12, 23, 41, .3); } html:not([data-theme="dark"]) .reloj-tarjeta .reloj { text-shadow: none; } html:not([data-theme="dark"]) .reloj-tarjeta .btn:not(.boton-marcar) { color: #0C1729 !important; border-color: rgba(12, 23, 41, .2) !important; background: rgba(12, 23, 41, .03) !important; } html:not([data-theme="dark"]) .reloj-tarjeta .entrada { color: #0C1729; } }
+html[data-theme="light"] .reloj-tarjeta .vidrios div { background: #fff; border-color: rgba(12, 23, 41, .06); box-shadow: 0 10px 24px -16px rgba(12, 23, 41, .3); }
+html[data-theme="light"] .reloj-tarjeta .reloj { text-shadow: none; }
+html[data-theme="light"] .reloj-tarjeta .btn:not(.boton-marcar) { color: #0C1729 !important; border-color: rgba(12, 23, 41, .2) !important; background: rgba(12, 23, 41, .03) !important; }

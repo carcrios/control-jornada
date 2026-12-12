@@ -1,5 +1,6 @@
 import { PanelAccesibilidad, hablar } from './a11y.jsx';
 import { createPortal } from 'react-dom';
+import Casco3D from './Casco3D.jsx';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Bell, CalendarDays, Camera, Check, Clock, Download, FileText, History, KeyRound, LogOut, MapPin, MessageCircle, Plus, Printer, ArrowLeft, UserRound, Wallet, LayoutGrid, QrCode, ScanLine, CheckCircle2, CalendarCheck, LogIn, UtensilsCrossed, Undo2, CloudOff, HelpCircle, Building2, House, Sparkles } from 'lucide-react';
 import { fraseDelDia } from './frases.js';
@@ -271,7 +272,9 @@ function Inicio({ yo, actualizar, recargar, irA }) {
       <p className="saludo">{saludo()}, {usuario.nombre.split(' ')[0]}</p>
       <div className="fecha">{fechaLarga(hoy.fecha)}{hoy.festivo ? ' · festivo' : ''}</div>
       {h && h.ai && h.af && <div className="chico linea-alm" style={{ opacity: .85 }}>Almuerzo {h.ai}–{h.af}{hoy.almManual ? '' : hoy.sinAlmuerzo ? ' (no salió)' : ' · se descuenta solo'}</div>}
+      <div className="escena3d">{icono !== 'ninguno' && <Casco3D avance={sig ? jornada.avance || 0 : 1} listoDia={!sig} pulso={vuelta} />}</div>
       <Reloj />
+      <div className="vidrios" aria-hidden="true"><div><small>Entrada</small><b>{m.entrada || (h && h.e) || '—'}</b></div><div><small>{sig ? 'Llevas' : 'Trabajaste'}</small><b>{jornada.trabajado != null ? durTexto(jornada.trabajado) : '0 min'}</b></div><div><small>Salida</small><b>{m.salida || (h && h.s) || '—'}</b></div></div>
       <ol className={`riel${hoy.almManual ? '' : ' dos'}`} aria-label="Marcaciones de la jornada" style={{ '--avance': jornada.avance }}>
         <li className="riel-avance" aria-hidden="true"><span className="riel-lleno" />{icono !== 'ninguno' && m.entrada && <span className={`riel-icono${m.entrada && !m.salida ? ' anda' : ''}`}><IconoJornada tipo={icono} /></span>}</li>{TIPOS.filter((t) => hoy.almManual || t === 'entrada' || t === 'salida').map((t) => { const sinA = hoy.sinAlmuerzo && hoy.sinAlmuerzo.estado !== 'rechazado' && (t === 'sal_alm' || t === 'ent_alm') && !m[t]; const omit = sinA || (!m[t] && TIPOS.some((x) => TIPOS.indexOf(x) > TIPOS.indexOf(t) && m[x]));
         return <li key={t} className={m[t] ? 'hecho' : t === sig ? 'sigue' : omit ? 'omitido' : ''} aria-current={t === sig ? 'step' : undefined}><span className={`marca-p${t === 'entrada' || t === 'salida' ? ' con-icono' : ''}`}>{t === 'entrada' ? <Building2 size={16} strokeWidth={2.4} aria-hidden="true" /> : t === 'salida' ? <House size={16} strokeWidth={2.4} aria-hidden="true" /> : m[t] && <Check size={13} strokeWidth={3.5} aria-hidden="true" />}</span><span>{CORTO_TIPO[t]}</span><span className="oculto-visual">{m[t] ? ', hecha' : t === sig ? ', es la siguiente' : omit ? ', sin marcar' : ', pendiente'}</span>{(() => { const prog = !m[t] && !sinA && !omit && h && h[PROG[t]]; return <><span className={`hora-p${prog ? ' prog' : ''}`}>{m[t] || (sinA ? (t === 'sal_alm' ? 'no salió' : '') : omit ? 'sin marcar' : prog ? h[PROG[t]] : '')}</span><span className="hora-prog">{m[t] ? 'marcada' : prog ? 'programada' : ''}</span></>; })()}</li>; })}</ol>
@@ -284,7 +287,8 @@ function Inicio({ yo, actualizar, recargar, irA }) {
             return sig === 'entrada' ? <p className={`hora-debe${dif < 0 ? ' tarde' : ''}`}>Debes ingresar a las <strong>{meta}</strong> <span>{nota.charAt(0).toUpperCase() + nota.slice(1)}</span></p> : null; })()}
           {!ocupado && sig !== 'entrada' && jornada.trabajado != null && <p className="hora-debe llevas">Llevas <strong>{durTexto(jornada.trabajado)}</strong> trabajadas</p>}
           {ocupado ? <div className="fila" role="status" aria-live="polite" style={{ minHeight: 68 }}><span className="giro" aria-hidden="true" /><span className="que">{textoFase}</span></div>
-            : (() => { const [txt, I] = BOTON[sig]; return <button key={vuelta + sig} type="button" className={`boton-marcar ${sig}`} onClick={() => (sig === 'entrada' && hoy.ayerSinSalida ? setAyer({ hora: hoy.ayerSinSalida.horaSalidaHorario || (h && h.s) || '17:00', conEntrada: true }) : marcar(sig))}><I size={34} aria-hidden="true" /><span>{txt}</span></button>; })()}
+            : (() => { const [txt, I] = BOTON[sig]; const accion = () => (sig === 'entrada' && hoy.ayerSinSalida ? setAyer({ hora: hoy.ayerSinSalida.horaSalidaHorario || (h && h.s) || '17:00', conEntrada: true }) : marcar(sig));
+              return <><BotonMantener key={vuelta + sig} className={`boton-marcar ${sig}`} alListo={accion}><I size={34} aria-hidden="true" /><span>{txt}</span></BotonMantener><p className="pista-mantener" aria-hidden="true">Mantén presionado para confirmar</p></>; })()}
         </> : <p className="que" role="status">Jornada de hoy completa. ¡Buen descanso!</p>}
         {!sig && jornada.trabajado != null && <p className="llevas-hoy">Hoy trabajaste <strong>{durTexto(jornada.trabajado)}</strong></p>}
         {deshacer && quedan > 0 && !ocupado && <Boton variante="texto" icono={Undo2} className="btn-deshacer" onClick={hacerDeshacer} aria-label={`¿Te equivocaste? Deshacer «${BOTON[deshacer.tipo][0]}». Quedan ${quedan} segundos`}>Deshacer «{BOTON[deshacer.tipo][0]}» <span className="num">{Math.floor(quedan / 60)}:{String(quedan % 60).padStart(2, '0')}</span></Boton>}
@@ -602,4 +606,21 @@ export default function Trabajador({ yo, actualizar, recargar, alSalir }) {
     </main>
     <nav className="nav-inferior no-imprimir" aria-label="Secciones"><ul>{tabs.map(([k, t, I, n]) => <li key={k}><button aria-current={tab === k ? 'page' : undefined} onClick={() => { setTab(k); window.scrollTo(0, 0); }}><I size={22} aria-hidden="true" />{t}{n > 0 && <span className="punto" aria-label={`${n} sin leer`}>{n}</span>}</button></li>)}</ul></nav>
   </>;
+}
+
+/* Botón que se confirma manteniéndolo presionado (evita marcas por error con el celular en el bolsillo).
+   Con teclado o lector de pantalla funciona con una sola activación. */
+function BotonMantener({ alListo, className, children }) {
+  const carga = useRef(null), t0 = useRef(0), raf = useRef(0), hecho = useRef(false), [flash, setFlash] = useState(false);
+  const MS = 650;
+  const fin = (ok) => { cancelAnimationFrame(raf.current); t0.current = 0; if (carga.current && !ok) { carga.current.style.transition = 'width .2s'; carga.current.style.width = '0'; } };
+  const paso = () => { const p = Math.min(1, (performance.now() - t0.current) / MS); if (carga.current) { carga.current.style.transition = ''; carga.current.style.width = p * 100 + '%'; }
+    if (p >= 1) { hecho.current = true; fin(true); try { navigator.vibrate && navigator.vibrate([25, 30, 45]); } catch { /* sin vibración */ } setFlash(true); alListo(); return; } raf.current = requestAnimationFrame(paso); };
+  const ini = (e) => { if (hecho.current || e.button > 0) return; t0.current = performance.now(); raf.current = requestAnimationFrame(paso); };
+  useEffect(() => () => cancelAnimationFrame(raf.current), []);
+  return <button type="button" className={className} aria-describedby={undefined}
+    onPointerDown={ini} onPointerUp={() => !hecho.current && fin(false)} onPointerLeave={() => !hecho.current && fin(false)} onPointerCancel={() => fin(false)}
+    onContextMenu={(e) => e.preventDefault()}
+    onClick={(e) => { if (e.detail === 0 && !hecho.current) { hecho.current = true; alListo(); } }}>
+    <span className="carga" ref={carga} />{children}{flash && <span className="destello" />}</button>;
 }
